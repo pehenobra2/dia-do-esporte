@@ -30,6 +30,9 @@
     --font-body:'Inter', system-ui, -apple-system, sans-serif;
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-top: env(safe-area-inset-top, 0px);
+    /* cores dos dois times (preto/verde por padrão) — o JS troca esses valores conforme a escolha de cada um */
+    --c-preto:#F3F1E7; --c-preto-s:#141414; --c-preto-b:rgba(243,241,231,0.5); --c-preto-g:rgba(243,241,231,0.15); --c-preto-dim:rgba(243,241,231,0.16);
+    --c-verde:#4ADE80; --c-verde-s:#4ADE80; --c-verde-b:rgba(74,222,128,0.5); --c-verde-g:rgba(74,222,128,0.15); --c-verde-dim:rgba(74,222,128,0.16);
   }
   *{box-sizing:border-box;}
   html,body{height:100%;}
@@ -161,8 +164,8 @@
     padding:14px 14px 12px;
     margin-bottom:12px;
   }
-  .team-card.preto{border-color:rgba(243,241,231,0.35); box-shadow:0 0 0 1px rgba(243,241,231,0.10) inset;}
-  .team-card.verde{border-color:rgba(74,222,128,0.5); box-shadow:0 0 0 1px rgba(74,222,128,0.15) inset;}
+  .team-card.preto{border-color:var(--c-preto-b); box-shadow:0 0 0 1px var(--c-preto-g) inset;}
+  .team-card.verde{border-color:var(--c-verde-b); box-shadow:0 0 0 1px var(--c-verde-g) inset;}
   .team-card.playing{border-color:rgba(226,84,61,0.5); box-shadow:0 0 0 1px rgba(226,84,61,0.15) inset;}
   .team-card.playing .team-dot{background:var(--red);}
   .badge.red{background:var(--red-dim); color:var(--red);}
@@ -177,8 +180,8 @@
     letter-spacing:0.3px;
   }
   .team-dot{width:9px; height:9px; border-radius:50%; background:var(--text-muted); flex:none;}
-  .team-card.preto .team-dot{background:#141414; border:1.5px solid rgba(243,241,231,0.55);}
-  .team-card.verde .team-dot{background:var(--verde);}
+  .team-card.preto .team-dot{background:var(--c-preto-s); border:1.5px solid var(--c-preto-b);}
+  .team-card.verde .team-dot{background:var(--c-verde-s); border:1.5px solid var(--c-verde-b);}
   .badge{
     font-size:10.5px;
     font-weight:700;
@@ -189,8 +192,8 @@
   }
   .badge.gold{background:var(--gold-dim); color:var(--gold);}
   .badge.teal{background:var(--teal-dim); color:var(--teal);}
-  .badge.preto{background:var(--preto-dim); color:var(--text);}
-  .badge.verde{background:var(--verde-dim); color:var(--verde);}
+  .badge.preto{background:var(--c-preto-dim); color:var(--c-preto);}
+  .badge.verde{background:var(--c-verde-dim); color:var(--c-verde);}
   .player-chips{display:flex; flex-wrap:wrap; gap:6px;}
   .chip{
     background:var(--surface-2);
@@ -321,8 +324,8 @@
     font-size:52px;
     line-height:1;
   }
-  .score-team.preto .tname{color:var(--text);}
-  .score-team.verde .tname{color:var(--verde);}
+  .score-team.preto .tname{color:var(--c-preto);}
+  .score-team.verde .tname{color:var(--c-verde);}
   .score-sep{font-family:var(--font-display); font-size:30px; color:var(--text-muted); padding-top:18px;}
 
   .match-actions{display:flex; gap:10px; margin-top:18px;}
@@ -340,8 +343,8 @@
   .goal-log-item .who{color:var(--text); font-weight:600;}
   .goal-log-item .x{color:var(--text-muted); font-size:13px; cursor:pointer; padding:2px 4px;}
   .goal-log-item .side-dot{width:7px; height:7px; border-radius:50%; flex:none;}
-  .goal-log-item .side-dot.a{background:#D9D9D9;}
-  .goal-log-item .side-dot.b{background:var(--verde);}
+  .goal-log-item .side-dot.preto{background:var(--c-preto-s); border:1.5px solid var(--c-preto-b);}
+  .goal-log-item .side-dot.verde{background:var(--c-verde-s); border:1.5px solid var(--c-verde-b);}
   .undo-link{
     display:inline-block;
     margin-top:10px;
@@ -450,6 +453,27 @@
   .match-actions-inline{display:flex; gap:8px; margin-top:10px;}
   .match-actions-inline .btn{margin:0;}
 
+  /* Nome e cor dos times */
+  .sides-btn{
+    width:100%; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    background:var(--surface); border:1px solid var(--line); color:var(--text);
+    border-radius:14px; padding:12px 14px; margin-top:10px; font-size:14px; cursor:pointer; text-align:left;
+  }
+  .sides-btn:active{transform:scale(0.99);}
+  .sides-btn .sd{width:10px; height:10px; border-radius:50%; flex:none; display:inline-block;}
+  .sides-btn .sn{font-weight:700;}
+  .sides-btn .edit{margin-left:auto; color:var(--text-muted); font-size:12.5px;}
+  .color-row{display:flex; flex-wrap:wrap; gap:10px; margin-top:10px;}
+  .color-pick{
+    width:38px; height:38px; border-radius:50%; cursor:pointer;
+    border:2px solid rgba(243,241,231,0.25); padding:0;
+  }
+  .color-pick.active{border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-dim);}
+  .color-pick[disabled]{opacity:0.25; cursor:not-allowed;}
+  .check-row{display:flex; align-items:center; gap:10px; font-size:14.5px; margin:4px 0 14px;}
+  .check-row input{width:20px; height:20px; accent-color:var(--gold);}
+  .export-preview{width:100%; display:block; border-radius:12px; border:1px solid var(--line); margin-top:14px;}
+
   /* Tab bar */
   nav.tabbar{
     position:fixed;
@@ -512,8 +536,8 @@
     text-align:left; cursor:pointer;
   }
   .pick-btn:active{transform:scale(0.98);}
-  .pick-btn.team-a{border-color:rgba(243,241,231,0.4);}
-  .pick-btn.team-b{border-color:rgba(74,222,128,0.5);}
+  .pick-btn.team-a{border-color:var(--c-preto-b);}
+  .pick-btn.team-b{border-color:var(--c-verde-b);}
   .pick-btn.muted{color:var(--text-muted); font-weight:500; border-style:dashed;}
   .other-player-row{margin-top:14px; padding-top:14px; border-top:1px dashed var(--line);}
   .other-select-label{display:block; font-size:12.5px; color:var(--text-muted); margin-bottom:7px;}
@@ -562,6 +586,67 @@
    ESTADO / PERSISTÊNCIA (localStorage — dura só a sessão de terça, sem backend)
    ========================================================================== */
 var STORAGE_KEY = 'futdeterca_session_v1';
+
+/* Nome e cor dos dois times (modo Fila por chegada). Fica numa chave à parte do localStorage, porque é uma
+   preferência: "Encerrar sessão" apaga jogadores e partidas, mas você não precisa redigitar os nomes toda terça.
+   Os identificadores internos continuam 'preto' e 'verde' (são só os dois lados), então partidas antigas seguem valendo. */
+var SIDE_PREFS_KEY = 'futdeterca_sides_v1';
+var SIDE_COLORS = [
+  { key:'preto',    label:'Preto',    hex:'#F3F1E7', swatch:'#141414', emoji:'⚫' },
+  { key:'verde',    label:'Verde',    hex:'#4ADE80', swatch:'#4ADE80', emoji:'🟢' },
+  { key:'azul',     label:'Azul',     hex:'#60A5FA', swatch:'#60A5FA', emoji:'🔵' },
+  { key:'vermelho', label:'Vermelho', hex:'#F87171', swatch:'#F87171', emoji:'🔴' },
+  { key:'amarelo',  label:'Amarelo',  hex:'#FACC15', swatch:'#FACC15', emoji:'🟡' },
+  { key:'laranja',  label:'Laranja',  hex:'#FB923C', swatch:'#FB923C', emoji:'🟠' },
+  { key:'roxo',     label:'Roxo',     hex:'#A78BFA', swatch:'#A78BFA', emoji:'🟣' },
+  { key:'branco',   label:'Branco',   hex:'#FFFFFF', swatch:'#FFFFFF', emoji:'⚪' }
+];
+function defaultSidePrefs(){
+  return { preto:{ name:'Time Preto', color:'preto' }, verde:{ name:'Time Verde', color:'verde' } };
+}
+function sideColorByKey(key){
+  for(var i=0;i<SIDE_COLORS.length;i++){ if(SIDE_COLORS[i].key===key) return SIDE_COLORS[i]; }
+  return null;
+}
+function loadSidePrefs(){
+  var def = defaultSidePrefs();
+  try{
+    var raw = localStorage.getItem(SIDE_PREFS_KEY);
+    if(!raw) return def;
+    var p = JSON.parse(raw);
+    ['preto','verde'].forEach(function(k){
+      var v = p && p[k];
+      if(v && typeof v.name==='string' && v.name.trim() && sideColorByKey(v.color)){
+        def[k] = { name: v.name.trim().slice(0,24), color: v.color };
+      }
+    });
+    if(def.preto.color === def.verde.color) return defaultSidePrefs(); // cor repetida: preferência inválida
+    return def;
+  }catch(e){ return def; }
+}
+var sidePrefs = loadSidePrefs();
+function saveSidePrefs(){
+  try{ localStorage.setItem(SIDE_PREFS_KEY, JSON.stringify(sidePrefs)); }catch(e){ /* sem localStorage: vale só até fechar a página */ }
+}
+function sideColorInfo(slot){
+  return sideColorByKey(sidePrefs[slot] ? sidePrefs[slot].color : slot) || SIDE_COLORS[0];
+}
+function hexToRgba(hex, a){
+  var n = parseInt(hex.slice(1), 16);
+  return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
+}
+// joga as cores escolhidas nas variáveis CSS que as telas usam
+function applySideTheme(){
+  var st = document.documentElement.style;
+  ['preto','verde'].forEach(function(k){
+    var c = sideColorInfo(k);
+    st.setProperty('--c-'+k, c.hex);
+    st.setProperty('--c-'+k+'-s', c.swatch);
+    st.setProperty('--c-'+k+'-b', hexToRgba(c.hex, 0.5));
+    st.setProperty('--c-'+k+'-g', hexToRgba(c.hex, 0.15));
+    st.setProperty('--c-'+k+'-dim', hexToRgba(c.hex, 0.16));
+  });
+}
 
 function defaultState(){
   return {
@@ -1089,7 +1174,7 @@ function removeFromActiveMatch(playerId){
 // Retorna o próximo confronto (para tela de Fila e tela de Partida)
 // texto do rótulo pra uma cor ('preto'|'verde'|null/outros -> "Time" genérico)
 function colorLabel(color){
-  return color==='preto' ? 'Time Preto' : (color==='verde' ? 'Time Verde' : 'Time');
+  return (color==='preto' || color==='verde') ? sidePrefs[color].name : 'Time';
 }
 
 // nome de um lado da partida: nos times fechados é o nome da equipe (sempre o atual); na fila, a cor do colete
@@ -1112,7 +1197,9 @@ function entrySideLabel(e, which){
   return colorLabel(which==='A' ? e.teamAColor : e.teamBColor);
 }
 
-function sideEmoji(color){ return color==='verde' ? '🟢' : '⚫'; }
+function sideEmoji(color){ return (color==='preto' || color==='verde') ? sideColorInfo(color).emoji : '⚫'; }
+// cor (hex) de um lado, pra desenhar a imagem de estatísticas
+function sideHex(color){ return sideColorInfo(color==='verde' ? 'verde' : 'preto').hex; }
 
 function getMatchup(){
   var teamA, teamB, colorA, colorB;
@@ -1357,7 +1444,7 @@ function renderTeamCard(team, opts){
   opts = opts || {};
   var color = opts.color; // 'preto' | 'verde' | undefined (genérico)
   var cls = 'team-card' + (color==='preto'?' preto':'') + (color==='verde'?' verde':'');
-  var label = colorLabel(color);
+  var label = esc(colorLabel(color));
   var badgeColorClass = color==='verde' ? 'verde' : 'preto';
   var badge = opts.status==='playing' ? '<span class="badge red">Em quadra</span>' :
     (opts.status==='champion' ? '<span class="badge '+badgeColorClass+'">Time da vez</span>' :
@@ -1374,6 +1461,14 @@ function renderTeamCard(team, opts){
     '<div class="team-card-head"><div class="team-label"><span class="team-dot"></span>'+label+'</div>'+badge+'</div>'+
     '<div class="player-chips">'+chips+'</div>'+
     '</div>';
+}
+
+// botão que mostra os dois times (nome + cor) e abre o editor. Só no modo Fila por chegada.
+function renderSidesButton(){
+  function part(k){
+    return '<span class="sd" style="background:var(--c-'+k+'-s); border:1.5px solid var(--c-'+k+'-b)"></span><span class="sn">'+esc(sidePrefs[k].name)+'</span>';
+  }
+  return '<button class="sides-btn" data-edit-sides="1">'+part('preto')+'<span style="color:var(--text-muted)">×</span>'+part('verde')+'<span class="edit">✏️ Editar nomes e cores</span></button>';
 }
 
 var SIZE_PRESETS = [
@@ -1490,6 +1585,7 @@ function renderFila(){
     '<input type="text" id="input-new-player" placeholder="Nome de quem chegou..." autocomplete="off" />'+
     '<button id="btn-add-player">Adicionar</button>'+
     '</div>';
+  html += renderSidesButton();
 
   html += renderGoalkeeperSection();
 
@@ -1792,10 +1888,11 @@ function renderPartida(){
       html += '<h2 class="section-title">Próxima partida</h2>';
       html += '<div class="setup-card">';
       html += '<div class="vs-row">';
-      html += '<div class="vs-team"><div class="tname" style="color:'+(m.colorA==='verde'?'var(--verde)':'var(--text)')+'">'+colorLabel(m.colorA)+'</div><div class="tplayers">'+teamNames(m.teamA).map(esc).join('<br>')+'</div></div>';
+      html += '<div class="vs-team"><div class="tname" style="color:var(--c-'+m.colorA+')">'+esc(colorLabel(m.colorA))+'</div><div class="tplayers">'+teamNames(m.teamA).map(esc).join('<br>')+'</div></div>';
       html += '<div class="vs-x">×</div>';
-      html += '<div class="vs-team"><div class="tname" style="color:'+(m.colorB==='verde'?'var(--verde)':'var(--text)')+'">'+colorLabel(m.colorB)+'</div><div class="tplayers">'+teamNames(m.teamB).map(esc).join('<br>')+'</div></div>';
+      html += '<div class="vs-team"><div class="tname" style="color:var(--c-'+m.colorB+')">'+esc(colorLabel(m.colorB))+'</div><div class="tplayers">'+teamNames(m.teamB).map(esc).join('<br>')+'</div></div>';
       html += '</div>';
+      html += '<div style="text-align:center; margin:-4px 0 4px"><button class="link-btn" data-edit-sides="1">✏️ Editar nomes e cores dos times</button></div>';
       html += '<div class="duration-row">'+
         '<button id="dur-minus">–</button>'+
         '<div class="duration-display" id="dur-display">'+pendingDuration+' <span>min</span></div>'+
@@ -1898,7 +1995,7 @@ function renderScoreboard(){
       var scorer = playerName(g.scorerId);
       var assist = g.assistId ? ' <span style="opacity:.7">(assist. '+esc(playerName(g.assistId))+')</span>' : '';
       var ownTag = g.ownGoal ? ' <span style="opacity:.7">(contra)</span>' : '';
-      return '<div class="goal-log-item"><span class="side-dot '+(g.team==='A'?'a':'b')+'"></span><span class="who">'+esc(scorer)+'</span>'+ownTag+assist+
+      return '<div class="goal-log-item"><span class="side-dot '+(g.team==='A'?m.teamA.color:m.teamB.color)+'"></span><span class="who">'+esc(scorer)+'</span>'+ownTag+assist+
         '<span class="x" data-remove-goal-index="'+idx+'" style="margin-left:auto">✕</span></div>';
     });
     html += '<div class="goal-log">' + goalItems.slice().reverse().join('') + '</div>';
@@ -2448,6 +2545,26 @@ document.getElementById('modal-overlay').addEventListener('click', function(e){
 /* ==========================================================================
    RENDER — Estatísticas
    ========================================================================== */
+// ids na ordem do ranking (gols, depois assistências, depois vitórias) — a mesma da tabela e da imagem exportada
+function sortedStatsIds(){
+  return statsIds().sort(function(a,b){
+    var pa=state.players[a], pb=state.players[b];
+    if(pb.goals!==pa.goals) return pb.goals-pa.goals;
+    if(pb.assists!==pa.assists) return pb.assists-pa.assists;
+    return pb.wins-pa.wins;
+  });
+}
+
+// texto do resultado de uma partida gravada (só os casos de empate têm texto), sem HTML
+function entryResultLabel(m){
+  var closedEntry = m.mode==='closed';
+  return m.result==='draw-stay-A' ? 'Empate — '+entrySideLabel(m,'A')+' ficou' :
+    m.result==='draw-stay-B' ? 'Empate — '+entrySideLabel(m,'B')+' ficou' :
+    m.result==='draw-both-out' ? 'Empate — os dois saíram' :
+    m.result==='draw' ? (closedEntry ? 'Empate' : 'Empate — os dois saíram') :
+    m.result==='draw-edited' ? 'Empate (placar corrigido)' : '';
+}
+
 function renderStats(){
   var el = document.getElementById('screen-stats');
   var ids = statsIds();
@@ -2459,14 +2576,10 @@ function renderStats(){
   var totalGoals = 0, totalMatches = state.matchHistory.length;
   state.matchHistory.forEach(function(m){ totalGoals += (m.scoreA||0) + (m.scoreB||0); });
 
-  var sorted = ids.slice().sort(function(a,b){
-    var pa=state.players[a], pb=state.players[b];
-    if(pb.goals!==pa.goals) return pb.goals-pa.goals;
-    if(pb.assists!==pa.assists) return pb.assists-pa.assists;
-    return pb.wins-pa.wins;
-  });
+  var sorted = sortedStatsIds();
 
-  var html = '<div class="stats-summary">'+
+  var html = '<button class="btn btn-secondary" id="btn-export-image" style="margin-bottom:14px">📷 Gerar imagem das estatísticas</button>';
+  html += '<div class="stats-summary">'+
     '<div class="stat-box"><div class="num">'+totalMatches+'</div><div class="lab">Partidas</div></div>'+
     '<div class="stat-box"><div class="num">'+totalGoals+'</div><div class="lab">Gols</div></div>'+
     '<div class="stat-box"><div class="num">'+ids.length+'</div><div class="lab">Jogadores</div></div>'+
@@ -2497,12 +2610,7 @@ function renderStats(){
       var goalsLine = (m.goals||[]).map(function(g){
         return (g.team==='A'?emojiA:emojiB)+' '+esc(goalScorerName(g))+(g.ownGoal?' (contra)':'')+(goalAssistName(g)?' (assist. '+esc(goalAssistName(g))+')':'');
       }).join(' · ');
-      var resultLabel =
-        m.result==='draw-stay-A' ? 'Empate — '+nameA+' ficou' :
-        m.result==='draw-stay-B' ? 'Empate — '+nameB+' ficou' :
-        m.result==='draw-both-out' ? 'Empate — os dois saíram' :
-        m.result==='draw' ? (closedEntry ? 'Empate' : 'Empate — os dois saíram') :
-        m.result==='draw-edited' ? 'Empate (placar corrigido)' : '';
+      var resultLabel = esc(entryResultLabel(m));
       var lastEditable = idx===lastIdx && canEditLastMatch();
       var btns = '';
       if(canEditEntry(m)) btns += '<button class="btn btn-secondary btn-sm" data-edit-match="'+idx+'">✏️ Editar partida</button>';
@@ -2530,6 +2638,8 @@ function goalAssistName(g){
 }
 
 function bindStatsEvents(){
+  var exportBtn = document.getElementById('btn-export-image');
+  if(exportBtn) exportBtn.addEventListener('click', openExportModal);
   document.querySelectorAll('[data-edit-match]').forEach(function(btn){
     btn.addEventListener('click', function(){ openEditMatch(parseInt(btn.getAttribute('data-edit-match'), 10)); });
   });
@@ -2844,6 +2954,357 @@ function showOutcomeChangedPrompt(entry, canRedo){
 }
 
 /* ==========================================================================
+   EDITAR NOME E COR DOS DOIS TIMES (modo Fila por chegada)
+   ========================================================================== */
+var sidesDraft = null;
+
+function openSidesEditor(){
+  if(isClosed()) return; // nos times fechados cada equipe já tem o próprio nome
+  sidesDraft = {
+    preto: { name: sidePrefs.preto.name, color: sidePrefs.preto.color },
+    verde: { name: sidePrefs.verde.name, color: sidePrefs.verde.color },
+    error: ''
+  };
+  renderSidesEditor();
+  showModal();
+}
+
+// lê o que foi digitado nos campos de nome pro rascunho (antes de redesenhar, pra não perder o texto)
+function syncSidesDraftNames(){
+  document.querySelectorAll('[data-side-name]').forEach(function(inp){
+    sidesDraft[inp.getAttribute('data-side-name')].name = inp.value;
+  });
+}
+
+function renderSidesEditor(){
+  var sheet = document.getElementById('modal-sheet');
+  var html = modalHead('Nome e cor dos times');
+  html += '<div class="modal-confirm-text" style="margin-bottom:0">Escolha o nome e a cor de cada time, do jeito que vocês chamam (ex.: “Azul”, “Os Craques”). A cor acompanha o time, igual o colete. Fica salvo pras próximas terças.</div>';
+  [['preto','Time 1 (o primeiro a entrar em quadra)'], ['verde','Time 2']].forEach(function(row){
+    var k = row[0], d = sidesDraft[k];
+    var other = sidesDraft[k==='preto' ? 'verde' : 'preto'].color;
+    html += '<label class="field-label">'+row[1]+'</label>'+
+      '<input type="text" class="team-name-input" data-side-name="'+k+'" maxlength="24" autocomplete="off" value="'+esc(d.name)+'" />'+
+      '<div class="color-row">'+SIDE_COLORS.map(function(c){
+        return '<button class="color-pick'+(d.color===c.key?' active':'')+'" data-side-color="'+k+':'+c.key+'" title="'+c.label+'" aria-label="'+c.label+'"'+(c.key===other?' disabled':'')+' style="background:'+c.swatch+'"></button>';
+      }).join('')+'</div>';
+  });
+  if(sidesDraft.error) html += '<div class="edit-error">'+esc(sidesDraft.error)+'</div>';
+  html += '<div class="cta-row"><button class="btn btn-primary" id="sides-save">Salvar</button></div>';
+  html += '<div class="cta-row" style="display:flex; gap:8px"><button class="btn btn-ghost btn-sm" id="sides-reset">Voltar pro padrão (Preto e Verde)</button><button class="btn btn-ghost btn-sm" id="sides-cancel" style="flex:0 0 38%">Cancelar</button></div>';
+  sheet.innerHTML = html;
+
+  document.getElementById('modal-close-btn').addEventListener('click', hideModal);
+  document.getElementById('sides-cancel').addEventListener('click', hideModal);
+  document.querySelectorAll('[data-side-color]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      syncSidesDraftNames();
+      var parts = btn.getAttribute('data-side-color').split(':');
+      sidesDraft[parts[0]].color = parts[1];
+      sidesDraft.error = '';
+      renderSidesEditor();
+    });
+  });
+  document.getElementById('sides-reset').addEventListener('click', function(){
+    var def = defaultSidePrefs();
+    sidesDraft.preto = def.preto; sidesDraft.verde = def.verde; sidesDraft.error = '';
+    renderSidesEditor();
+  });
+  document.getElementById('sides-save').addEventListener('click', saveSidesDraft);
+  document.querySelectorAll('[data-side-name]').forEach(function(inp){
+    inp.addEventListener('keydown', function(e){ if(e.key==='Enter') saveSidesDraft(); });
+  });
+}
+
+function saveSidesDraft(){
+  syncSidesDraftNames();
+  var a = sidesDraft.preto.name.replace(/\s+/g,' ').trim();
+  var b = sidesDraft.verde.name.replace(/\s+/g,' ').trim();
+  if(!a || !b){ sidesDraft.error = 'Dê um nome pros dois times.'; renderSidesEditor(); return; }
+  if(normName(a) === normName(b)){ sidesDraft.error = 'Os dois times precisam de nomes diferentes.'; renderSidesEditor(); return; }
+  sidePrefs = {
+    preto: { name: a.slice(0,24), color: sidesDraft.preto.color },
+    verde: { name: b.slice(0,24), color: sidesDraft.verde.color }
+  };
+  saveSidePrefs();
+  applySideTheme();
+  sidesDraft = null;
+  hideModal();
+  renderAll();
+}
+
+// um único ouvinte vale pros botões "editar nomes e cores" da Fila e da Partida
+document.addEventListener('click', function(e){
+  var btn = e.target && e.target.closest ? e.target.closest('[data-edit-sides]') : null;
+  if(btn) openSidesEditor();
+});
+
+/* ==========================================================================
+   EXPORTAR AS ESTATÍSTICAS COMO UMA IMAGEM SÓ
+   Desenha num <canvas> (sem biblioteca externa, funciona offline): resumo, TODOS os jogadores e, se quiser,
+   o histórico das partidas. A altura da imagem se ajusta ao tamanho da lista, então não importa quantos jogadores
+   tenham — sai tudo numa foto só, em vez de vários prints de tela.
+   ========================================================================== */
+var exportOptions = { history: true };
+var exportUrl = null;
+var exportBlob = null;
+
+var EXP = { W:1080, P:48, surface:'#16302A', line:'rgba(243,241,231,0.10)', text:'#F3F1E7', muted:'#93A9A2', gold:'#E8A33D' };
+var EXP_BODY = "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+var EXP_DISPLAY = "'Teko', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+// junta os dados que vão pra imagem (os mesmos da tela de Estatísticas)
+function collectExportData(){
+  var ids = sortedStatsIds();
+  var totalGoals = 0;
+  state.matchHistory.forEach(function(m){ totalGoals += (m.scoreA||0) + (m.scoreB||0); });
+  var players = ids.map(function(id, i){
+    var p = state.players[id];
+    var sub = '';
+    if(isClosed()){
+      var t = closedTeamOfPlayer(id);
+      if(t && t.name) sub = t.name;
+    }
+    return { name: p.name + (p.fixedGoalkeeper ? ' 🧤' : ''), sub: sub, j:p.games, g:p.goals, a:p.assists, v:p.wins, top:(i===0 && p.goals>0) };
+  });
+  var matches = state.matchHistory.map(function(m, i){
+    return {
+      n: i+1,
+      nameA: entrySideLabel(m,'A'), nameB: entrySideLabel(m,'B'),
+      colA: sideHex(m.teamAColor), colB: sideHex(m.teamBColor),
+      scoreA: m.scoreA, scoreB: m.scoreB,
+      note: entryResultLabel(m),
+      goals: (m.goals||[]).map(function(g){
+        var as = goalAssistName(g);
+        return {
+          color: g.team==='A' ? sideHex(m.teamAColor) : sideHex(m.teamBColor),
+          text: goalScorerName(g) + (g.ownGoal ? ' (contra)' : '') + (as ? ' (assist. '+as+')' : '')
+        };
+      })
+    };
+  });
+  return { players:players, matches:matches, totalMatches:state.matchHistory.length, totalGoals:totalGoals };
+}
+
+// Desenha a imagem. Com draw=false só mede e devolve a altura final (a imagem precisa saber a altura antes de existir).
+function drawStatsImage(ctx, data, opts, draw, H){
+  var W = EXP.W, P = EXP.P, y = 0;
+  function font(sz, weight, fam){ ctx.font = (weight||400)+' '+sz+'px '+(fam||EXP_BODY); }
+  function fit(str, maxW){
+    if(ctx.measureText(str).width <= maxW) return str;
+    var t = str;
+    while(t.length > 1 && ctx.measureText(t+'…').width > maxW) t = t.slice(0,-1);
+    return t+'…';
+  }
+  function text(str, x, yy, color, align){
+    if(!draw) return;
+    ctx.fillStyle = color; ctx.textAlign = align || 'left';
+    ctx.fillText(str, x, yy);
+  }
+  function rrect(x, yy, w, h, r, fill, stroke){
+    if(!draw) return;
+    ctx.beginPath();
+    ctx.moveTo(x+r, yy);
+    ctx.arcTo(x+w, yy, x+w, yy+h, r); ctx.arcTo(x+w, yy+h, x, yy+h, r);
+    ctx.arcTo(x, yy+h, x, yy, r); ctx.arcTo(x, yy, x+w, yy, r);
+    ctx.closePath();
+    if(fill){ ctx.fillStyle = fill; ctx.fill(); }
+    if(stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+  }
+  function dot(x, yy, r, color){
+    if(!draw) return;
+    ctx.beginPath(); ctx.arc(x, yy, r, 0, Math.PI*2);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.strokeStyle = 'rgba(243,241,231,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  function hline(yy){ if(draw){ ctx.fillStyle = EXP.line; ctx.fillRect(P, yy, W-2*P, 2); } }
+
+  ctx.textBaseline = 'alphabetic';
+  if(draw){
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#12261F'); bg.addColorStop(1, '#0A1512');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  }
+
+  // cabeçalho
+  var dateStr = '';
+  try{ dateStr = new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long', year:'numeric' }); }catch(e){ dateStr = new Date().toLocaleDateString(); }
+  dateStr = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+  y = 56;
+  font(84, 600, EXP_DISPLAY); text('⚽ Fut de Terça', P, y+62, EXP.text);
+  font(28, 500); text(dateStr, P, y+108, EXP.muted);
+  y += 148;
+
+  // resumo
+  var gap = 18, bw = (W - 2*P - 2*gap) / 3, bh = 136;
+  [['Partidas', data.totalMatches], ['Gols', data.totalGoals], ['Jogadores', data.players.length]].forEach(function(b, i){
+    var x = P + i*(bw+gap);
+    rrect(x, y, bw, bh, 22, EXP.surface, EXP.line);
+    font(74, 600, EXP_DISPLAY); text(String(b[1]), x+bw/2, y+84, EXP.text, 'center');
+    font(21, 700); text(b[0].toUpperCase(), x+bw/2, y+118, EXP.muted, 'center');
+  });
+  y += bh + 46;
+
+  // jogadores
+  font(40, 600, EXP_DISPLAY); text('JOGADORES', P, y+30, EXP.muted);
+  y += 60;
+  var cx = { j:700, g:790, a:880, v:970 };
+  font(21, 700);
+  text('NOME', P+64, y+22, EXP.muted);
+  text('J', cx.j, y+22, EXP.muted, 'center'); text('G', cx.g, y+22, EXP.muted, 'center');
+  text('A', cx.a, y+22, EXP.muted, 'center'); text('V', cx.v, y+22, EXP.muted, 'center');
+  y += 40; hline(y);
+  data.players.forEach(function(p, i){
+    var rh = p.sub ? 88 : 70;
+    var mid = y + (p.sub ? 38 : 46);
+    font(26, 600); text(String(i+1), P+28, mid, EXP.muted, 'center');
+    font(33, p.top ? 700 : 500);
+    text(fit(p.name, cx.j - 46 - (P+64)), P+64, mid, p.top ? EXP.gold : EXP.text);
+    if(p.sub){ font(21, 400); text(fit(p.sub, cx.j - 46 - (P+64)), P+64, mid+30, EXP.muted); }
+    font(33, 500);
+    text(String(p.j), cx.j, mid, EXP.text, 'center'); text(String(p.g), cx.g, mid, EXP.text, 'center');
+    text(String(p.a), cx.a, mid, EXP.text, 'center'); text(String(p.v), cx.v, mid, EXP.text, 'center');
+    y += rh; hline(y);
+  });
+
+  // histórico (do primeiro ao último jogo)
+  if(opts.history && data.matches.length){
+    y += 48;
+    font(40, 600, EXP_DISPLAY); text('HISTÓRICO DE PARTIDAS', P, y+30, EXP.muted);
+    y += 66;
+    data.matches.forEach(function(m){
+      var gl = m.goals.length;
+      var h = 22 + 30 + 66 + (m.note ? 40 : 0) + (gl ? gl*40 : 40) + 14;
+      rrect(P, y, W-2*P, h, 22, EXP.surface, EXP.line);
+      var yy = y + 22;
+      font(20, 700); text('JOGO '+m.n, P+26, yy+18, EXP.muted);
+      yy += 30;
+      var base = yy + 46;
+      font(40, 600, EXP_DISPLAY);
+      dot(P+36, base-14, 9, m.colA); text(fit(m.nameA, 330), P+56, base, EXP.text);
+      text(fit(m.nameB, 330), W-P-56, base, EXP.text, 'right'); dot(W-P-36, base-14, 9, m.colB);
+      font(60, 600, EXP_DISPLAY); text(m.scoreA+' × '+m.scoreB, W/2, base+4, EXP.text, 'center');
+      yy += 66;
+      if(m.note){ font(24, 600); text(fit(m.note, W-2*P-52), P+26, yy+22, EXP.text); yy += 40; }
+      if(!gl){ font(24, 400); text('Sem gols.', P+26, yy+22, EXP.muted); yy += 40; }
+      m.goals.forEach(function(g){
+        dot(P+36, yy+14, 7, g.color);
+        font(26, 400); text(fit(g.text, W-2*P-96), P+56, yy+22, EXP.text);
+        yy += 40;
+      });
+      y += h + 16;
+    });
+  }
+
+  y += 28;
+  font(21, 400); text('Gerado no app Fut de Terça', W/2, y+20, EXP.muted, 'center');
+  y += 70;
+  return y;
+}
+
+function buildStatsCanvas(){
+  var data = collectExportData();
+  var probe = document.createElement('canvas');
+  probe.width = EXP.W; probe.height = 10;
+  var pctx = probe.getContext('2d');
+  if(!pctx) return null;
+  var H = Math.ceil(drawStatsImage(pctx, data, exportOptions, false, 0));
+  var scale = Math.min(1, 15000 / H); // celulares limitam o tamanho do canvas; listas gigantes encolhem um pouco em vez de falhar
+  var c = document.createElement('canvas');
+  c.width = Math.round(EXP.W * scale); c.height = Math.round(H * scale);
+  var ctx = c.getContext('2d');
+  if(!ctx) return null;
+  ctx.scale(scale, scale);
+  drawStatsImage(ctx, data, exportOptions, true, H);
+  return c;
+}
+
+// espera as fontes do app carregarem (no máximo 1,5 s), senão a imagem sai com a fonte padrão do aparelho
+function exportFontsReady(){
+  try{
+    if(document.fonts && document.fonts.load){
+      return Promise.race([
+        Promise.all([document.fonts.load('600 40px Teko'), document.fonts.load('500 28px Inter'), document.fonts.load('700 28px Inter')]),
+        new Promise(function(r){ setTimeout(r, 1500); })
+      ]);
+    }
+  }catch(e){ /* segue sem esperar */ }
+  return Promise.resolve();
+}
+
+function exportFileName(){
+  var d = new Date();
+  function z(n){ return (n<10?'0':'')+n; }
+  return 'estatisticas-fut-'+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'.png';
+}
+
+function canShareExport(){
+  try{
+    return typeof navigator.canShare === 'function' && typeof navigator.share === 'function' && typeof File === 'function' &&
+      navigator.canShare({ files:[new File([''], 'a.png', { type:'image/png' })] });
+  }catch(e){ return false; }
+}
+
+function openExportModal(){
+  renderExportModal(null, '');
+  showModal();
+  generateExportImage();
+}
+
+function generateExportImage(){
+  renderExportModal(null, '');
+  exportFontsReady().then(function(){
+    if(!document.getElementById('export-root')) return; // fechou o modal enquanto gerava
+    var c = null;
+    try{ c = buildStatsCanvas(); }catch(e){ c = null; }
+    if(!c){ renderExportModal(null, 'Não consegui gerar a imagem neste navegador.'); return; }
+    c.toBlob(function(blob){
+      if(!document.getElementById('export-root')) return;
+      if(!blob){ renderExportModal(null, 'Não consegui gerar a imagem neste navegador.'); return; }
+      if(exportUrl) URL.revokeObjectURL(exportUrl);
+      exportBlob = blob;
+      exportUrl = URL.createObjectURL(blob);
+      renderExportModal(exportUrl, '');
+    }, 'image/png');
+  });
+}
+
+function renderExportModal(url, err){
+  var sheet = document.getElementById('modal-sheet');
+  var html = modalHead('Imagem das estatísticas');
+  html += '<div id="export-root">';
+  html += '<label class="check-row"><input type="checkbox" id="export-history"'+(exportOptions.history?' checked':'')+' /> Incluir o histórico das partidas</label>';
+  if(err) html += '<div class="edit-error">'+esc(err)+'</div>';
+  if(url){
+    if(canShareExport()) html += '<button class="btn btn-primary" id="export-share">📤 Compartilhar (WhatsApp...)</button>';
+    html += '<div class="cta-row" style="margin-top:'+(canShareExport()?'10':'0')+'px"><button class="btn '+(canShareExport()?'btn-secondary':'btn-primary')+'" id="export-save">💾 Salvar imagem</button></div>';
+    html += '<img class="export-preview" id="export-preview" src="'+url+'" alt="Estatísticas do fut" />';
+    html += '<div class="waiting-note" style="text-align:center">Se o botão de salvar não funcionar, segure o dedo na imagem e escolha salvar.</div>';
+  } else if(!err){
+    html += '<div class="waiting-note" style="text-align:center; padding:26px 0">Gerando a imagem…</div>';
+  }
+  html += '</div>';
+  sheet.innerHTML = html;
+
+  document.getElementById('modal-close-btn').addEventListener('click', hideModal);
+  document.getElementById('export-history').addEventListener('change', function(e){
+    exportOptions.history = !!e.target.checked;
+    generateExportImage();
+  });
+  var shareBtn = document.getElementById('export-share');
+  if(shareBtn) shareBtn.addEventListener('click', function(){
+    var file = new File([exportBlob], exportFileName(), { type:'image/png' });
+    navigator.share({ files:[file], title:'Estatísticas do fut' }).catch(function(){ /* cancelou o compartilhamento */ });
+  });
+  var saveBtn = document.getElementById('export-save');
+  if(saveBtn) saveBtn.addEventListener('click', function(){
+    var a = document.createElement('a');
+    a.href = exportUrl; a.download = exportFileName();
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+}
+
+/* ==========================================================================
    RENDER ALL
    ========================================================================== */
 function renderAll(){
@@ -2857,6 +3318,7 @@ function renderAll(){
 }
 
 /* Init */
+applySideTheme();
 switchTab('fila');
 renderAll();
 if(state.currentMatch) startTimerLoop();

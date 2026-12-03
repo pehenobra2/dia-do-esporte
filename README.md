@@ -31,6 +31,28 @@ Antes de cadastrar o primeiro jogador, a tela de Fila mostra um seletor de **jog
 
 Esse número **trava assim que o primeiro jogador é adicionado** — pra mudar, é só encerrar a sessão (🗑) e configurar de novo antes do próximo jogador entrar. Isso evita bagunçar times que já foram montados com outro tamanho.
 
+## Nome e cor dos times (modo Fila por chegada)
+
+Os dois times que jogam não precisam ser Preto e Verde. Na aba **Fila** (e também na tela de **Partida**, antes de iniciar) tem o botão **✏️ Editar nomes e cores**. Lá você digita o nome de cada time (ex.: "Azul", "Os Craques") e escolhe a cor entre 8 opções. A cor continua grudada no time, igual o colete: quem vence mantém nome e cor na partida seguinte.
+
+- Os dois nomes precisam ser diferentes, e as duas cores também.
+- O nome novo aparece em tudo: fila, placar, botão de gol, pergunta do empate e histórico (inclusive nas partidas que já aconteceram).
+- Fica salvo à parte da sessão. Ao apertar 🗑 **Encerrar sessão**, jogadores e partidas são apagados, mas os nomes e cores escolhidos continuam pra próxima terça. Dá pra voltar pro padrão (Preto e Verde) no mesmo editor.
+- No modo Times fechados cada equipe já tem o próprio nome, então esse botão não aparece.
+
+Onde este README fala em "Time Preto" e "Time Verde", leia como os dois nomes que você escolheu.
+
+## Exportar as estatísticas em uma imagem só
+
+Na aba **Estatísticas**, o botão **📷 Gerar imagem das estatísticas** monta uma foto única com:
+
+- título e data;
+- total de partidas, gols e jogadores;
+- a tabela de **todos** os jogadores (J, G, A, V), sem corte, não importa se são 12 ou 40;
+- o histórico de partidas, com placar, nome dos times e cada gol com a assistência (dá pra desmarcar **Incluir o histórico das partidas** se quiser só a tabela).
+
+A imagem sai com a altura que precisar. Aparece uma prévia, e dois botões: **📤 Compartilhar** (abre o compartilhamento do celular, direto pro WhatsApp; só aparece nos aparelhos que suportam) e **💾 Salvar imagem** (baixa o PNG). Se o salvar não funcionar no seu navegador, segure o dedo na prévia e escolha salvar. A imagem é desenhada no próprio aparelho, sem enviar nada pra internet.
+
 ## Como funciona a fila de times
 
 - Os **2× o tamanho do time** primeiros a chegar formam os dois primeiros times — pra já sair um confronto equilibrado. Ex.: no futsal (4 por time) são os 8 primeiros; no fut7, os 14 primeiros.
