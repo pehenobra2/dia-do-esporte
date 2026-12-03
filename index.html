@@ -472,6 +472,9 @@
   .color-pick[disabled]{opacity:0.25; cursor:not-allowed;}
   .check-row{display:flex; align-items:center; gap:10px; font-size:14.5px; margin:4px 0 14px;}
   .check-row input{width:20px; height:20px; accent-color:var(--gold);}
+  .export-btns{display:flex; gap:10px; margin-bottom:14px;}
+  .export-btns .btn{margin:0; flex:1; font-size:14px; padding-left:8px; padding-right:8px;}
+  .export-btns .btn[disabled]{opacity:0.4; cursor:not-allowed;}
   .export-preview{width:100%; display:block; border-radius:12px; border:1px solid var(--line); margin-top:14px;}
 
   /* Tab bar */
@@ -2578,7 +2581,10 @@ function renderStats(){
 
   var sorted = sortedStatsIds();
 
-  var html = '<button class="btn btn-secondary" id="btn-export-image" style="margin-bottom:14px">📷 Gerar imagem das estatísticas</button>';
+  var html = '<div class="export-btns">'+
+    '<button class="btn btn-primary" id="btn-export-players">📷 Imagem dos jogadores</button>'+
+    '<button class="btn btn-secondary" id="btn-export-matches"'+(state.matchHistory.length?'':' disabled')+'>📷 Imagem dos jogos</button>'+
+    '</div>';
   html += '<div class="stats-summary">'+
     '<div class="stat-box"><div class="num">'+totalMatches+'</div><div class="lab">Partidas</div></div>'+
     '<div class="stat-box"><div class="num">'+totalGoals+'</div><div class="lab">Gols</div></div>'+
@@ -2638,8 +2644,10 @@ function goalAssistName(g){
 }
 
 function bindStatsEvents(){
-  var exportBtn = document.getElementById('btn-export-image');
-  if(exportBtn) exportBtn.addEventListener('click', openExportModal);
+  var exportPlayers = document.getElementById('btn-export-players');
+  if(exportPlayers) exportPlayers.addEventListener('click', function(){ openExportModal('players'); });
+  var exportMatches = document.getElementById('btn-export-matches');
+  if(exportMatches) exportMatches.addEventListener('click', function(){ openExportModal('matches'); });
   document.querySelectorAll('[data-edit-match]').forEach(function(btn){
     btn.addEventListener('click', function(){ openEditMatch(parseInt(btn.getAttribute('data-edit-match'), 10)); });
   });
@@ -3041,11 +3049,11 @@ document.addEventListener('click', function(e){
 
 /* ==========================================================================
    EXPORTAR AS ESTATÍSTICAS COMO UMA IMAGEM SÓ
-   Desenha num <canvas> (sem biblioteca externa, funciona offline): resumo, TODOS os jogadores e, se quiser,
-   o histórico das partidas. A altura da imagem se ajusta ao tamanho da lista, então não importa quantos jogadores
+   Desenha num <canvas> (sem biblioteca externa, funciona offline). Dois tipos de imagem: a dos jogadores
+   (resumo + TODOS os jogadores) e a dos jogos (resumo + histórico das partidas). A altura da imagem se ajusta ao tamanho da lista, então não importa quantos jogadores
    tenham — sai tudo numa foto só, em vez de vários prints de tela.
    ========================================================================== */
-var exportOptions = { history: true };
+var exportOptions = { kind: 'players' }; // 'players' = resumo + tabela de jogadores | 'matches' = resumo + jogos (histórico)
 var exportUrl = null;
 var exportBlob = null;
 
@@ -3145,7 +3153,8 @@ function drawStatsImage(ctx, data, opts, draw, H){
   });
   y += bh + 46;
 
-  // jogadores
+  // jogadores (imagem dos jogadores)
+  if(opts.kind !== 'matches'){
   font(40, 600, EXP_DISPLAY); text('JOGADORES', P, y+30, EXP.muted);
   y += 60;
   var cx = { j:700, g:790, a:880, v:970 };
@@ -3166,11 +3175,11 @@ function drawStatsImage(ctx, data, opts, draw, H){
     text(String(p.a), cx.a, mid, EXP.text, 'center'); text(String(p.v), cx.v, mid, EXP.text, 'center');
     y += rh; hline(y);
   });
+  }
 
-  // histórico (do primeiro ao último jogo)
-  if(opts.history && data.matches.length){
-    y += 48;
-    font(40, 600, EXP_DISPLAY); text('HISTÓRICO DE PARTIDAS', P, y+30, EXP.muted);
+  // jogos (imagem dos jogos: do primeiro ao último)
+  if(opts.kind === 'matches' && data.matches.length){
+    font(40, 600, EXP_DISPLAY); text('JOGOS', P, y+30, EXP.muted);
     y += 66;
     data.matches.forEach(function(m){
       var gl = m.goals.length;
@@ -3235,7 +3244,7 @@ function exportFontsReady(){
 function exportFileName(){
   var d = new Date();
   function z(n){ return (n<10?'0':'')+n; }
-  return 'estatisticas-fut-'+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'.png';
+  return (exportOptions.kind==='matches' ? 'jogos-fut-' : 'jogadores-fut-')+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'.png';
 }
 
 function canShareExport(){
@@ -3245,7 +3254,8 @@ function canShareExport(){
   }catch(e){ return false; }
 }
 
-function openExportModal(){
+function openExportModal(kind){
+  exportOptions.kind = kind === 'matches' ? 'matches' : 'players';
   renderExportModal(null, '');
   showModal();
   generateExportImage();
@@ -3271,9 +3281,8 @@ function generateExportImage(){
 
 function renderExportModal(url, err){
   var sheet = document.getElementById('modal-sheet');
-  var html = modalHead('Imagem das estatísticas');
+  var html = modalHead(exportOptions.kind==='matches' ? 'Imagem dos jogos' : 'Imagem dos jogadores');
   html += '<div id="export-root">';
-  html += '<label class="check-row"><input type="checkbox" id="export-history"'+(exportOptions.history?' checked':'')+' /> Incluir o histórico das partidas</label>';
   if(err) html += '<div class="edit-error">'+esc(err)+'</div>';
   if(url){
     if(canShareExport()) html += '<button class="btn btn-primary" id="export-share">📤 Compartilhar (WhatsApp...)</button>';
@@ -3287,10 +3296,6 @@ function renderExportModal(url, err){
   sheet.innerHTML = html;
 
   document.getElementById('modal-close-btn').addEventListener('click', hideModal);
-  document.getElementById('export-history').addEventListener('change', function(e){
-    exportOptions.history = !!e.target.checked;
-    generateExportImage();
-  });
   var shareBtn = document.getElementById('export-share');
   if(shareBtn) shareBtn.addEventListener('click', function(){
     var file = new File([exportBlob], exportFileName(), { type:'image/png' });

@@ -42,16 +42,14 @@ Os dois times que jogam não precisam ser Preto e Verde. Na aba **Fila** (e tamb
 
 Onde este README fala em "Time Preto" e "Time Verde", leia como os dois nomes que você escolheu.
 
-## Exportar as estatísticas em uma imagem só
+## Exportar as estatísticas em imagem
 
-Na aba **Estatísticas**, o botão **📷 Gerar imagem das estatísticas** monta uma foto única com:
+No topo da aba **Estatísticas** tem dois botões, cada um gera **uma foto só** (do tamanho que precisar, sem cortar nada):
 
-- título e data;
-- total de partidas, gols e jogadores;
-- a tabela de **todos** os jogadores (J, G, A, V), sem corte, não importa se são 12 ou 40;
-- o histórico de partidas, com placar, nome dos times e cada gol com a assistência (dá pra desmarcar **Incluir o histórico das partidas** se quiser só a tabela).
+- **📷 Imagem dos jogadores** (o principal): título e data, total de partidas, gols e jogadores, e a tabela de **todos** os jogadores (J, G, A, V), não importa se são 12 ou 40.
+- **📷 Imagem dos jogos**: o mesmo cabeçalho, e abaixo cada partida em ordem (Jogo 1, Jogo 2...) com placar, nome dos times e cada gol com a assistência. O botão fica desativado enquanto não houver partida.
 
-A imagem sai com a altura que precisar. Aparece uma prévia, e dois botões: **📤 Compartilhar** (abre o compartilhamento do celular, direto pro WhatsApp; só aparece nos aparelhos que suportam) e **💾 Salvar imagem** (baixa o PNG). Se o salvar não funcionar no seu navegador, segure o dedo na prévia e escolha salvar. A imagem é desenhada no próprio aparelho, sem enviar nada pra internet.
+Depois de gerar aparece a prévia, com **📤 Compartilhar** (abre o compartilhamento do celular, direto pro WhatsApp; só aparece nos aparelhos que suportam) e **💾 Salvar imagem** (baixa o PNG). Se o salvar não funcionar no seu navegador, segure o dedo na prévia e escolha salvar. A imagem é desenhada no próprio aparelho, sem enviar nada pra internet.
 
 ## Como funciona a fila de times
 
