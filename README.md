@@ -75,7 +75,7 @@ Enquanto uma partida está rolando, a aba Fila mostra os dois times que estão e
 
 Na tela da partida tem o botão **🧤 Defesa difícil**. Escolha o time que defendeu e quem defendeu: os goleiros fixos aparecem primeiro, depois quem está em quadra daquele time, e o select "Foi outra pessoa?" cobre o resto. A defesa entra na lista de lances (com **Desfazer** e **Tirar**, igual ao gol).
 
-Nas Estatísticas aparece a coluna **D** (defesas difíceis) assim que a primeira defesa for marcada, tanto na tabela quanto na imagem dos jogadores. O histórico e a imagem dos jogos mostram quem fez defesa em cada partida. Dá pra tirar uma defesa depois pelo **✏️ Editar partida**. A defesa não muda a ordem do ranking (que continua gols, assistências, vitórias).
+Nas Estatísticas a coluna **D** (defesas difíceis) aparece sempre, tanto na tabela quanto na imagem dos jogadores. Como gols e jogos, as defesas entram na contagem quando a partida termina. O histórico e a imagem dos jogos mostram quem fez defesa em cada partida. Dá pra tirar uma defesa depois pelo **✏️ Editar partida**. A defesa não muda a ordem do ranking (que continua gols, assistências, vitórias).
 
 ## Passar a partida pra outro celular
 

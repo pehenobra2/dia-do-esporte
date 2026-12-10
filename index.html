@@ -3149,10 +3149,6 @@ function sortedStatsIds(){
   });
 }
 
-function sessionHasSaves(){
-  return statsIds().some(function(id){ return (state.players[id].saves||0) > 0; });
-}
-
 function savesSummary(saves){
   var counts = {}, order = [];
   (saves||[]).forEach(function(sv){
@@ -3198,9 +3194,8 @@ function renderStats(){
     '<div class="stat-box"><div class="num">'+ids.length+'</div><div class="lab">Jogadores</div></div>'+
     '</div>';
 
-  var showSaves = sessionHasSaves();
   html += '<h2 class="section-title">Jogadores</h2>';
-  html += '<table class="stats-table"><thead><tr><th>Nome</th><th class="num">J</th><th class="num">G</th><th class="num">A</th>'+(showSaves?'<th class="num" title="Defesas difíceis">D</th>':'')+'<th class="num">V</th></tr></thead><tbody>';
+  html += '<table class="stats-table"><thead><tr><th>Nome</th><th class="num">J</th><th class="num">G</th><th class="num">A</th>'+'<th class="num" title="Defesas difíceis">D</th>'+'<th class="num">V</th></tr></thead><tbody>';
   sorted.forEach(function(id, i){
     var p = state.players[id];
     var name = esc(p.name) + (p.fixedGoalkeeper ? ' 🧤' : '');
@@ -3209,10 +3204,10 @@ function renderStats(){
       if(t && t.name) name += '<span class="sub-team">'+esc(t.name)+'</span>';
     }
     html += '<tr><td class="'+(i===0&&p.goals>0?'rank-gold':'')+'">'+name+'</td>'+
-      '<td class="num">'+p.games+'</td><td class="num">'+p.goals+'</td><td class="num">'+p.assists+'</td>'+(showSaves?'<td class="num">'+(p.saves||0)+'</td>':'')+'<td class="num">'+p.wins+'</td></tr>';
+      '<td class="num">'+p.games+'</td><td class="num">'+p.goals+'</td><td class="num">'+p.assists+'</td>'+'<td class="num">'+(p.saves||0)+'</td>'+'<td class="num">'+p.wins+'</td></tr>';
   });
   html += '</tbody></table>';
-  if(showSaves) html += '<div class="waiting-note">D = defesas difíceis.</div>';
+  html += '<div class="waiting-note">D = defesas difíceis. Gols, defesas e jogos entram aqui quando a partida termina.</div>';
 
   if(state.matchHistory.length){
     html += '<h2 class="section-title">Histórico de partidas</h2>';
@@ -3719,7 +3714,7 @@ function collectExportData(){
       })
     };
   });
-  return { players:players, matches:matches, totalMatches:state.matchHistory.length, totalGoals:totalGoals, showSaves:sessionHasSaves() };
+  return { players:players, matches:matches, totalMatches:state.matchHistory.length, totalGoals:totalGoals };
 }
 
 // Desenha a imagem. Com draw=false só mede e devolve a altura final (a imagem precisa saber a altura antes de existir).
@@ -3785,12 +3780,12 @@ function drawStatsImage(ctx, data, opts, draw, H){
   if(opts.kind !== 'matches'){
   font(40, 600, EXP_DISPLAY); text('JOGADORES', P, y+30, EXP.muted);
   y += 60;
-  var cx = data.showSaves ? { j:620, g:710, a:800, d:890, v:980 } : { j:700, g:790, a:880, v:970 };
+  var cx = { j:620, g:710, a:800, d:890, v:980 };
   font(21, 700);
   text('NOME', P+64, y+22, EXP.muted);
   text('J', cx.j, y+22, EXP.muted, 'center'); text('G', cx.g, y+22, EXP.muted, 'center');
   text('A', cx.a, y+22, EXP.muted, 'center'); text('V', cx.v, y+22, EXP.muted, 'center');
-  if(data.showSaves) text('D', cx.d, y+22, EXP.muted, 'center');
+  text('D', cx.d, y+22, EXP.muted, 'center');
   y += 40; hline(y);
   data.players.forEach(function(p, i){
     var rh = p.sub ? 88 : 70;
@@ -3802,7 +3797,7 @@ function drawStatsImage(ctx, data, opts, draw, H){
     font(33, 500);
     text(String(p.j), cx.j, mid, EXP.text, 'center'); text(String(p.g), cx.g, mid, EXP.text, 'center');
     text(String(p.a), cx.a, mid, EXP.text, 'center'); text(String(p.v), cx.v, mid, EXP.text, 'center');
-    if(data.showSaves) text(String(p.d), cx.d, mid, EXP.text, 'center');
+    text(String(p.d), cx.d, mid, EXP.text, 'center');
     y += rh; hline(y);
   });
   }
