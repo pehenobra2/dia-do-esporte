@@ -723,6 +723,7 @@ function normalizeState(parsed){
     if(!parsed.closedPick) parsed.closedPick = { a:null, b:null, outA:[], outB:[] };
     if(!parsed.matchHistory) parsed.matchHistory = [];
     migrateHistoryIds(parsed);
+    ensureClock(parsed.currentMatch);
     return parsed;
   }catch(e){
     return null;
@@ -753,6 +754,37 @@ function migrateHistoryIds(s){
     }
     e.teamAIds = a; e.teamBIds = b; e.goals = goals;
   });
+}
+
+function ensureClock(m, at){
+  if(!m || typeof m.pausedMs === 'number') return;
+  var now = typeof at === 'number' ? at : Date.now();
+  if(typeof m.startedAt !== 'number') m.startedAt = now;
+  var played = Math.max(0, (m.durationSec||0) - (m.remainingSec||0)) * 1000;
+  m.pausedMs = Math.max(0, now - m.startedAt - played);
+  m.startedAt = now - played - m.pausedMs;
+  m.pausedAt = m.running ? null : now;
+}
+
+function syncClock(m){
+  if(!m || !m.running || m.reopenedForEdit || typeof m.pausedMs !== 'number') return;
+  var elapsed = Math.floor((Date.now() - m.startedAt - m.pausedMs) / 1000);
+  m.remainingSec = Math.max(0, m.durationSec - elapsed);
+}
+
+function toggleClock(m){
+  if(!m) return;
+  ensureClock(m);
+  syncClock(m);
+  var now = Date.now();
+  if(m.running){
+    m.running = false;
+    m.pausedAt = now;
+  } else {
+    if(typeof m.pausedAt === 'number') m.pausedMs += now - m.pausedAt;
+    m.pausedAt = null;
+    m.running = true;
+  }
 }
 
 function saveState(){
@@ -800,18 +832,71 @@ function getOrCreateTeamByNumber(number){
   return t;
 }
 
+function teamByNumber(number){
+  for(var i=0;i<state.teams.length;i++){ if(state.teams[i].number===number) return state.teams[i]; }
+  return null;
+}
+
+function inInitialSplit(){
+  return !state.initialSplitDone && !state.champion;
+}
+
+function initialTeamsOpen(){
+  if(!inInitialSplit()) return false;
+  return [1,2].some(function(n){ var t = teamByNumber(n); return !t || t.players.length < state.teamSize; });
+}
+
+function pickInitialTeam(t1, t2){
+  var t = t1.players.length <= t2.players.length ? t1 : t2;
+  if(t.players.length >= state.teamSize) t = t===t1 ? t2 : t1;
+  return t;
+}
+
 function assignArrival(playerId){
-  if(!state.initialSplitDone && state.arrivalsSoFar < state.teamSize*2){
-    var isTeam1 = (state.arrivalsSoFar % 2 === 0);
-    var number = isTeam1 ? 1 : 2;
-    if(number >= state.nextTeamNumber) state.nextTeamNumber = number + 1;
-    var t = getOrCreateTeamByNumber(number);
-    t.players.push(playerId);
-    state.arrivalsSoFar++;
+  state.arrivalsSoFar++;
+  var late = state.currentMatch && state.currentMatch.lateArrivals;
+  if(late){ late.push(playerId); return; }
+  if(initialTeamsOpen()){
+    var t1 = getOrCreateTeamByNumber(1), t2 = getOrCreateTeamByNumber(2);
+    if(state.nextTeamNumber < 3) state.nextTeamNumber = 3;
+    pickInitialTeam(t1, t2).players.push(playerId);
   } else {
     fillSequential(playerId);
-    state.arrivalsSoFar++;
   }
+}
+
+function refillInitialTeams(){
+  var t1 = getOrCreateTeamByNumber(1), t2 = getOrCreateTeamByNumber(2);
+  if(state.nextTeamNumber < 3) state.nextTeamNumber = 3;
+  var rest = [];
+  state.teams.forEach(function(t){ if(t!==t1 && t!==t2) rest = rest.concat(t.players); });
+  while(rest.length && (t1.players.length < state.teamSize || t2.players.length < state.teamSize)){
+    pickInitialTeam(t1, t2).players.push(rest.shift());
+  }
+  state.teams = [t1, t2];
+  state.nextTeamNumber = 3;
+  appendQueueTeams(rest);
+}
+
+function stillInRotation(id){
+  var p = state.players[id];
+  return !!p && !p.removed && !p.fixedGoalkeeper;
+}
+
+function dropRotationPlayer(playerId){
+  var i = state.playerOrder.indexOf(playerId);
+  if(i>-1) state.playerOrder.splice(i,1);
+  var m = state.currentMatch;
+  if(m){
+    ['lateArrivals','keepQueueSpot'].forEach(function(k){
+      if(m[k]) m[k] = m[k].filter(function(x){ return x!==playerId; });
+    });
+  }
+  if(state.players[playerId]){
+    if(isPlayerReferenced(playerId)) state.players[playerId].removed = true;
+    else delete state.players[playerId];
+  }
+  saveState();
 }
 
 function addPlayer(name){
@@ -1126,7 +1211,8 @@ function removePlayerFromQueue(playerId){
     var idx = state.teams[i].players.indexOf(playerId);
     if(idx>-1){
       state.teams[i].players.splice(idx,1);
-      rebuildQueueFromFlat(flattenQueue()); // recompacta a fila — quem vem atrás sobe pra cobrir a vaga, em cascata
+      if(inInitialSplit()) refillInitialTeams();
+      else rebuildQueueFromFlat(flattenQueue()); // recompacta a fila — quem vem atrás sobe pra cobrir a vaga, em cascata
       saveState();
       return true;
     }
@@ -1164,6 +1250,10 @@ function flattenQueue(){
 // reconstrói a fila em times de state.teamSize a partir de uma lista simples de ids
 function rebuildQueueFromFlat(flatIds){
   state.teams = [];
+  appendQueueTeams(flatIds);
+}
+
+function appendQueueTeams(flatIds){
   var i = 0;
   while(i < flatIds.length){
     state.teams.push({ number: state.nextTeamNumber++, players: flatIds.slice(i, i+state.teamSize) });
@@ -1304,7 +1394,9 @@ function startMatch(durationMinutes){
     scoreB: 0,
     goals: [],
     saves: [],
-    startedAt: Date.now()
+    startedAt: Date.now(),
+    pausedMs: 0,
+    pausedAt: null
   };
   saveState();
   return true;
@@ -1316,6 +1408,7 @@ function addGoal(team, scorerId, assistId){
   var ctx = ctxFromMatch(m);
   var ownGoal = isOwnGoal(ctx, team, scorerId);
   if(team==='A') m.scoreA++; else m.scoreB++;
+  syncClock(m);
   var goal = { team:team, scorerId:scorerId, assistId:assistId||null, ownGoal:ownGoal, remainingAtGoal:m.remainingSec };
   m.goals.push(goal);
   if(m.mode==='closed') normalizeParticipants(ctx, [goal]); // quem do elenco entra em campo marcando/assistindo passa a contar como "jogou"
@@ -1345,6 +1438,7 @@ function addSave(team, playerId){
   var m = state.currentMatch;
   if(!m || !playerId) return null;
   if(!m.saves) m.saves = [];
+  syncClock(m);
   var sv = { team:team, playerId:playerId, remainingAtSave:m.remainingSec };
   m.saves.push(sv);
   if(m.mode==='closed') normalizeParticipants(ctxFromMatch(m), [{ team:team, scorerId:playerId, ownGoal:false }]);
@@ -1397,16 +1491,14 @@ function endMatch(result){ // 'A' | 'B' | 'draw-stay-A' | 'draw-stay-B' | 'draw-
   var keepSpotIds = (m.keepQueueSpot || []).slice();
 
   if(continuingTeam){
-    var championPlayers = keepSpotIds.length
-      ? continuingTeam.players.filter(function(id){ return keepSpotIds.indexOf(id) === -1; })
-      : continuingTeam.players.slice();
+    var championPlayers = continuingTeam.players.filter(function(id){ return keepSpotIds.indexOf(id) === -1 && stillInRotation(id); });
     state.champion = { number: continuingTeam.number, players: championPlayers, color: continuingTeam.color };
   } else {
     state.champion = null;
   }
   loserTeams.forEach(function(team){
     team.players.forEach(function(id){
-      if(keepSpotIds.indexOf(id) > -1) return;
+      if(keepSpotIds.indexOf(id) > -1 || !stillInRotation(id)) return;
       fillSequential(id);
     });
   });
@@ -1414,7 +1506,11 @@ function endMatch(result){ // 'A' | 'B' | 'draw-stay-A' | 'draw-stay-B' | 'draw-
   // completa puxando da frente da fila — em cascata — ANTES de devolver quem manteve a posição,
   // pra essa pessoa não ser puxada de volta pro mesmo time que ela acabou de optar por não seguir
   if(state.champion) topUpTeamFromQueue(state.champion);
-  returnPlayersToFrontOfQueue(keepSpotIds);
+  returnPlayersToFrontOfQueue(keepSpotIds.filter(stillInRotation));
+  (m.lateArrivals || []).forEach(function(id){
+    if(stillInRotation(id) && state.playerOrder.indexOf(id) > -1) fillSequential(id);
+  });
+  delete m.lateArrivals;
 
   commitMatchToHistory(m, result);
 
@@ -1456,7 +1552,9 @@ function startClosedMatch(durationMinutes){
     scoreB: 0,
     goals: [],
     saves: [],
-    startedAt: Date.now()
+    startedAt: Date.now(),
+    pausedMs: 0,
+    pausedAt: null
   };
   state.closedPick = freshClosedPick();
   state.lastMatchSnapshot = null;
@@ -1513,9 +1611,45 @@ function canEditLastMatch(){
 function editLastMatch(){
   if(!canEditLastMatch()) return;
   var snap = state.lastMatchSnapshot;
+  var cur = state;
+  var matchIds = snap.currentMatch.teamA.players.concat(snap.currentMatch.teamB.players);
+  function had(order, id){ return order.indexOf(id) > -1; }
+  function copyOf(id){ return JSON.parse(JSON.stringify(cur.players[id])); }
+  var arrived = cur.playerOrder.filter(function(id){ return !had(snap.playerOrder, id) && !had(snap.goalkeeperOrder, id) && cur.players[id]; });
+  var newKeepers = cur.goalkeeperOrder.filter(function(id){ return !had(snap.goalkeeperOrder, id) && cur.players[id]; });
+  var gone = snap.playerOrder.concat(snap.goalkeeperOrder).filter(function(id){ return !had(cur.playerOrder, id) && !had(cur.goalkeeperOrder, id); });
   snap.lastMatchSnapshot = null;
   snap.currentMatch.reopenedForEdit = true;
+  snap.currentMatch.lateArrivals = (snap.currentMatch.lateArrivals || []).slice();
   state = Object.assign(defaultState(), snap, { mode:'rotation' }); // o snapshot só guarda a fila; o resto vem do padrão
+  var m = state.currentMatch;
+  Object.keys(state.players).forEach(function(id){
+    if(cur.players[id]) state.players[id].name = cur.players[id].name;
+  });
+  function leaveOrders(id){
+    state.playerOrder = state.playerOrder.filter(function(x){ return x!==id; });
+    state.goalkeeperOrder = state.goalkeeperOrder.filter(function(x){ return x!==id; });
+    m.lateArrivals = m.lateArrivals.filter(function(x){ return x!==id; });
+  }
+  arrived.forEach(function(id){
+    state.players[id] = copyOf(id);
+    state.playerOrder.push(id);
+    m.lateArrivals.push(id);
+  });
+  newKeepers.forEach(function(id){
+    if(!had(matchIds, id)) removePlayerFromQueue(id);
+    leaveOrders(id);
+    if(state.players[id]) state.players[id].fixedGoalkeeper = true;
+    else state.players[id] = copyOf(id);
+    state.goalkeeperOrder.push(id);
+  });
+  gone.forEach(function(id){
+    if(!had(matchIds, id)) removePlayerFromQueue(id);
+    leaveOrders(id);
+    if(!state.players[id]) return;
+    if(cur.players[id] || had(matchIds, id)) state.players[id].removed = true;
+    else delete state.players[id];
+  });
   saveState();
   switchTab('partida');
 }
@@ -2078,6 +2212,7 @@ function renderPartidaClosedSetup(){
 
 function renderScoreboard(){
   var m = state.currentMatch;
+  syncClock(m);
   var editing = !!m.reopenedForEdit;
   var timerCls = 'timer-display' + (editing || !m.running?' paused':'') + (m.remainingSec<=60 && m.remainingSec>0 && m.running?' ending':'');
   var html = '<div class="scoreboard">';
@@ -2191,7 +2326,7 @@ function bindPartidaEvents(){
   var pauseBtn = document.getElementById('btn-toggle-pause');
   if(pauseBtn) pauseBtn.addEventListener('click', function(){
     if(state.currentMatch){
-      state.currentMatch.running = !state.currentMatch.running;
+      toggleClock(state.currentMatch);
       saveState();
       renderPartida();
     }
@@ -2298,7 +2433,7 @@ function startTimerLoop(){
     var m = state.currentMatch;
     if(!m){ clearInterval(timerInterval); timerInterval=null; return; }
     if(m.running && m.remainingSec>0){
-      m.remainingSec--;
+      syncClock(m);
       saveState();
       if(m.remainingSec<=0){
         m.running = false;
@@ -2545,10 +2680,11 @@ function hideModal(){ document.getElementById('modal-overlay').classList.add('hi
 /* ==========================================================================
    SUBSTITUIÇÃO — remover jogador em quadra (ex.: machucou) e trazer o próximo da fila
    ========================================================================== */
-function handlePlayerRemovalDuringMatch(playerId){
+function handlePlayerRemovalDuringMatch(playerId, afterRemove){
   var removedName = playerName(playerId);
   var result = removeFromActiveMatch(playerId);
   if(!result) return;
+  if(afterRemove) afterRemove(playerId);
   renderAll();
   if(result.subId){
     showSubstitutionPrompt(result.subId, removedName, result.teamKey);
@@ -2776,11 +2912,12 @@ function performRemovePlayer(playerId){
   if(state.currentMatch){
     var m = state.currentMatch;
     if(m.teamA.players.indexOf(playerId)>-1 || m.teamB.players.indexOf(playerId)>-1){
-      handlePlayerRemovalDuringMatch(playerId);
+      handlePlayerRemovalDuringMatch(playerId, dropRotationPlayer);
       return;
     }
   }
   removePlayerFromQueue(playerId);
+  dropRotationPlayer(playerId);
   renderAll();
 }
 
@@ -2857,6 +2994,7 @@ function decodeTransfer(code){
     var payload;
     try{ payload = JSON.parse(json); }catch(e){ throw transferError('Link ou código incompleto. Confira se copiou tudo e tente de novo.'); }
     if(!payload || payload.app !== 'futdeterca' || payload.v !== 1) throw transferError(notOurs);
+    if(payload.state && typeof payload.exportedAt === 'number') ensureClock(payload.state.currentMatch, payload.exportedAt);
     var st = normalizeState(payload.state);
     if(!st) throw transferError('Os dados vieram incompletos. Peça pra gerar o link de novo.');
     return { state: st, sides: sanitizeSidePrefs(payload.sides), exportedAt: payload.exportedAt };
@@ -2886,10 +3024,7 @@ function sessionIsEmpty(st){
 function applyImported(data){
   var st = data.state;
   var m = st.currentMatch;
-  if(m && m.running && !m.reopenedForEdit && typeof data.exportedAt === 'number'){
-    var elapsed = Math.floor((Date.now() - data.exportedAt) / 1000);
-    if(elapsed > 0) m.remainingSec = Math.max(1, m.remainingSec - elapsed);
-  }
+  syncClock(m);
   if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
   hideToast();
   state = st;

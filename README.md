@@ -160,7 +160,7 @@ O placar da partida acompanha os gols. Ao tocar em **Salvar correção**, o app 
 
 ### Reabrir e refazer a fila da última partida
 
-Só na **última** partida do modo Fila por chegada, existe ainda o botão **↩️ Reabrir e refazer a fila** (com confirmação): volta a partida pro estado de antes de terminar, na aba Partida, com ⚽ Gol, o botão Tirar de cada gol e **Salvar correção e concluir**. É útil quando o erro foi na **decisão** (ex.: empate, você escolheu quem ficava e descobriu depois que devia ter sido o outro time — pênaltis). Só aparece enquanto nenhuma partida nova começou. Se você já tinha editado partidas antigas, essas correções são mantidas.
+Só na **última** partida do modo Fila por chegada, existe ainda o botão **↩️ Reabrir e refazer a fila** (com confirmação): volta a partida pro estado de antes de terminar, na aba Partida, com ⚽ Gol, o botão Tirar de cada gol e **Salvar correção e concluir**. É útil quando o erro foi na **decisão** (ex.: empate, você escolheu quem ficava e descobriu depois que devia ter sido o outro time — pênaltis). Só aparece enquanto nenhuma partida nova começou. Se você já tinha editado partidas antigas, essas correções são mantidas. Quem chegou depois que a partida terminou continua na sessão e volta pro fim da fila quando você concluir a correção. Quem saiu ou virou goleiro fixo nesse meio tempo também continua assim.
 
 > Partidas gravadas por versões bem antigas do app (só com nomes) são convertidas sozinhas quando dá pra identificar cada jogador pelo nome; se não der, ficam só pra leitura.
 
