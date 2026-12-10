@@ -21,7 +21,9 @@ A aba **Fila** passa a se chamar **Equipes**:
 
 **Tela de Partida nesse modo:** não tem fila nem "quem ganha fica". Você escolhe as **duas equipes que vão jogar** (dois seletores — qualquer equipe contra qualquer equipe, sem depender do resultado da partida anterior) e, logo abaixo, a **escalação**: todo o elenco já vem marcado, e você toca no nome de quem não veio pra tirar. Quem estava de fora da escalação e entra depois **é incluído automaticamente** assim que marcar gol ou der assistência. Só quem está na escalação ganha "J" (jogo) nas estatísticas.
 
-Durante a partida o placar mostra o **nome das equipes** (um lado fica com a cor preta e o outro com a verde só pra você diferenciar na tela, não tem relação com colete). O botão de gol lista os jogadores da escalação do time escolhido, e o select "Foi outra pessoa?" cobre o resto do elenco e gol contra. **Fim da partida**: pelo placar, direto — empate é só empate (sem pergunta de quem sobe). Cronômetro, vibração e beep funcionam igual.
+Cada card de equipe tem uma fileira de cores: toque na **cor do colete** daquela equipe (toque de novo pra tirar). Durante a partida o placar, o botão de gol e o histórico usam essas cores. Equipe sem cor fica preta (lado A) ou verde (lado B). Se as duas equipes da partida tiverem a mesma cor, o lado B ganha outra cor só na tela, pra dar pra diferenciar.
+
+Durante a partida o placar mostra o **nome das equipes**. O botão de gol lista os jogadores da escalação do time escolhido, e o select "Foi outra pessoa?" cobre o resto do elenco e gol contra. **Fim da partida**: pelo placar, direto — empate é só empate (sem pergunta de quem sobe). Cronômetro, vibração e beep funcionam igual.
 
 Nas Estatísticas, cada jogador aparece com o nome da equipe embaixo, e o histórico mostra as equipes pelo nome.
 
@@ -33,7 +35,7 @@ Esse número **trava assim que o primeiro jogador é adicionado** — pra mudar,
 
 ## Nome e cor dos times (modo Fila por chegada)
 
-Os dois times que jogam não precisam ser Preto e Verde. Na aba **Fila** (e também na tela de **Partida**, antes de iniciar) tem o botão **✏️ Editar nomes e cores**. Lá você digita o nome de cada time (ex.: "Azul", "Os Craques") e escolhe a cor entre 8 opções. A cor continua grudada no time, igual o colete: quem vence mantém nome e cor na partida seguinte.
+Os dois times que jogam não precisam ser Preto e Verde. Na aba **Fila** (e também na tela de **Partida**, antes de iniciar) tem o botão **✏️ Editar nomes e cores**. Lá você digita o nome de cada time (ex.: "Azul", "Os Craques") e escolhe a cor entre 10 opções (preto, verde, azul, vermelho, amarelo, laranja, roxo, branco, rosa e cinza). A cor continua grudada no time, igual o colete: quem vence mantém nome e cor na partida seguinte.
 
 - Os dois nomes precisam ser diferentes, e as duas cores também.
 - O nome novo aparece em tudo: fila, placar, botão de gol, pergunta do empate e histórico (inclusive nas partidas que já aconteceram).
@@ -62,6 +64,29 @@ Depois de gerar aparece a prévia, com **📤 Compartilhar** (abre o compartilha
 ## Durante a partida
 
 Enquanto uma partida está rolando, a aba Fila mostra os dois times que estão em quadra (Time Preto e Time Verde, com uma tag "Em quadra") e, logo abaixo, o **próximo desafiante** — o time que vai encarar quem vencer. Como o confronto seguinte depende do resultado, não dá pra saber os dois lados antes da hora; por isso só o desafiante aparece, não uma "próxima partida" fechada.
+
+## Tirar um gol marcado errado
+
+- Logo depois de marcar um gol aparece um aviso embaixo da tela, por 8 segundos, com o botão **Desfazer**. Um toque e o gol sai.
+- Passou o aviso? No placar, cada lance da lista tem o botão **Tirar** (e a linha toda também é tocável). O app mostra qual gol é e como o placar fica, e pede confirmação.
+- Depois que a partida acabou, use **✏️ Editar partida** nas Estatísticas.
+
+## Defesas difíceis (goleiros)
+
+Na tela da partida tem o botão **🧤 Defesa difícil**. Escolha o time que defendeu e quem defendeu: os goleiros fixos aparecem primeiro, depois quem está em quadra daquele time, e o select "Foi outra pessoa?" cobre o resto. A defesa entra na lista de lances (com **Desfazer** e **Tirar**, igual ao gol).
+
+Nas Estatísticas aparece a coluna **D** (defesas difíceis) assim que a primeira defesa for marcada, tanto na tabela quanto na imagem dos jogadores. O histórico e a imagem dos jogos mostram quem fez defesa em cada partida. Dá pra tirar uma defesa depois pelo **✏️ Editar partida**. A defesa não muda a ordem do ranking (que continua gols, assistências, vitórias).
+
+## Passar a partida pra outro celular
+
+Se quem está marcando precisa ir embora, toque no **📲** no topo:
+
+1. **📤 Enviar link** abre o compartilhar do celular (WhatsApp, por exemplo). **📋 Copiar link** copia pra colar onde quiser.
+2. No outro celular, é só abrir o link. O app mostra o que chegou (jogadores, partidas, se tem partida rolando) e pede confirmação. Se já tinha uma sessão lá, avisa que vai substituir.
+3. O link leva tudo: fila, partida em andamento com placar, gols e defesas, histórico, estatísticas e o nome e a cor dos times. Se a partida estava rolando, o cronômetro desconta o tempo que passou desde que o link foi gerado.
+4. Se o link abrir em outro navegador (ou o app estiver instalado na tela inicial), copie o link, abra o app, toque no 📲 e cole em **Receber de outro celular**.
+
+Os dados vão dentro do próprio link (depois do `#`), comprimidos. Não passam por servidor nenhum (a parte depois do `#` nem chega na Vercel). Por isso **não é sincronização**: depois de passar, continue só no celular novo. O que for marcado no celular antigo depois disso não aparece no novo.
 
 ## Fim de partida
 
@@ -135,7 +160,7 @@ O placar da partida acompanha os gols. Ao tocar em **Salvar correção**, o app 
 
 ### Reabrir e refazer a fila da última partida
 
-Só na **última** partida do modo Fila por chegada, existe ainda o botão **↩️ Reabrir e refazer a fila** (com confirmação): volta a partida pro estado de antes de terminar, na aba Partida, com ⚽ Gol, a lixeira de cada gol e **Salvar correção e concluir**. É útil quando o erro foi na **decisão** (ex.: empate, você escolheu quem ficava e descobriu depois que devia ter sido o outro time — pênaltis). Só aparece enquanto nenhuma partida nova começou. Se você já tinha editado partidas antigas, essas correções são mantidas.
+Só na **última** partida do modo Fila por chegada, existe ainda o botão **↩️ Reabrir e refazer a fila** (com confirmação): volta a partida pro estado de antes de terminar, na aba Partida, com ⚽ Gol, o botão Tirar de cada gol e **Salvar correção e concluir**. É útil quando o erro foi na **decisão** (ex.: empate, você escolheu quem ficava e descobriu depois que devia ter sido o outro time — pênaltis). Só aparece enquanto nenhuma partida nova começou. Se você já tinha editado partidas antigas, essas correções são mantidas.
 
 > Partidas gravadas por versões bem antigas do app (só com nomes) são convertidas sozinhas quando dá pra identificar cada jogador pelo nome; se não der, ficam só pra leitura.
 
@@ -151,7 +176,7 @@ Tudo fica salvo só no **localStorage do navegador** — ou seja, na sessão daq
 
 No fim do fut, é só tirar o print da aba **Estatísticas** e apertar o 🗑 no topo (**Encerrar sessão**) pra limpar tudo e deixar pronto pra terça que vem.
 
-> Importante: como é local ao navegador, se você jogar do celular, use sempre o mesmo navegador/aparelho durante aquela sessão (não vai sincronizar entre dois celulares ao mesmo tempo).
+> Importante: como é local ao navegador, os dois celulares não sincronizam. Pra trocar de celular no meio do fut, use o **📲 Passar pra outro celular** (veja acima).
 
 ## Testar local
 
@@ -178,5 +203,5 @@ Ele pergunta umas coisas (nome do projeto, etc.) e te devolve a URL pública.
 
 - **Duração da partida**: ajustável em botões de − / + (padrão 10 min, de 3 a 90).
 - Tocar em qualquer nome abre o menu de editar (trocar de lugar / renomear / remover) — não tem mais o ✕ separado.
-- Cada gol no log da partida tem uma lixeira própria — dá pra apagar qualquer um deles (não só o último), sem precisar desfazer em cascata.
+- Cada gol no log da partida tem o botão **Tirar** — dá pra apagar qualquer um deles (não só o último), sem precisar desfazer em cascata, com confirmação.
 - O total de **Gols** nas Estatísticas é a soma dos placares das partidas (inclui gols contra, que não entram no "G" de ninguém).
