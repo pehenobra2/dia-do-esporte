@@ -86,6 +86,8 @@ Se quem está marcando precisa ir embora, toque no **📲** no topo:
 3. O link leva tudo: fila, partida em andamento com placar, gols e defesas, histórico, estatísticas e o nome e a cor dos times. Se a partida estava rolando, o cronômetro desconta o tempo que passou desde que o link foi gerado.
 4. Se o link abrir em outro navegador (ou o app estiver instalado na tela inicial), copie o link, abra o app, toque no 📲 e cole em **Receber de outro celular**.
 
+**iPhone com o app instalado:** no iPhone, o app da tela inicial guarda os dados separado do Safari, e link aberto pelo WhatsApp sempre cai no Safari, nunca no app. Por isso, quando o link abre no Safari do iPhone, a tela de confirmação mostra o botão **📋 Copiar link pro app**: copie, abra o app pela tela inicial, toque no 📲 e cole em **Receber**. Se você confirmar no Safari mesmo, a partida fica no Safari, não no app. No Android isso não acontece: o app instalado e o Chrome compartilham os dados.
+
 Os dados vão dentro do próprio link (depois do `#`), comprimidos. Não passam por servidor nenhum (a parte depois do `#` nem chega na Vercel). Por isso **não é sincronização**: depois de passar, continue só no celular novo. O que for marcado no celular antigo depois disso não aparece no novo.
 
 ## Fim de partida
@@ -170,6 +172,18 @@ Quando o cronômetro chega a zero **sozinho** (não quando você aperta "Encerra
 
 > **Limitação:** vibração não funciona no iPhone/Safari — é bloqueio da própria Apple na Web, não tem contorno via navegador. Nesse caso só o beep sonoro dispara.
 
+## Instalar como app
+
+Dá pra instalar o app na tela inicial e abrir em tela cheia, sem a barra do navegador:
+
+- **iPhone (Safari):** botão de compartilhar → **Adicionar à Tela de Início**.
+- **Android (Chrome):** menu ⋮ → **Instalar app** (ou **Adicionar à tela inicial**).
+- **Computador (Chrome/Edge):** ícone de instalar na barra de endereço.
+
+Depois de aberto uma vez com internet, o app **funciona offline**: a quadra sem sinal não atrapalha. Quando tem internet, ele sempre busca a versão mais nova primeiro (se a rede demorar mais de 3 segundos, abre a versão guardada). O service worker fica em `sw.js`; ao mudar a lista de arquivos do app, aumente o `VERSION` dele.
+
+> No iPhone, os dados do app instalado ficam separados dos do Safari. Se você já tem uma sessão rolando no Safari, passe ela pro app com o **📲** (veja acima).
+
 ## Persistência (sem banco de dados)
 
 Tudo fica salvo só no **localStorage do navegador** — ou seja, na sessão daquele aparelho. Não tem servidor, não tem banco, ninguém mais acessa esses dados. Dá pra fechar o navegador e reabrir que os times e o placar continuam do jeito que estavam.
@@ -180,21 +194,40 @@ No fim do fut, é só tirar o print da aba **Estatísticas** e apertar o 🗑 no
 
 ## Testar local
 
-Só abrir o `index.html` direto no navegador (duplo clique) — funciona sem servidor nenhum.
+Só abrir o `index.html` direto no navegador (duplo clique) — funciona sem servidor nenhum (só o modo offline e a instalação precisam de um servidor). Pra testar a instalação e o offline:
+
+```bash
+python3 -m http.server 8000
+```
+
+e abra http://localhost:8000.
+
+## Código e testes
+
+- `index.html`: telas e o resto do app.
+- `js/fila.js`: a lógica da fila (quem chega, times 1 e 2, remover, substituir, quem fica e quem volta pra fila no fim da partida).
+- `js/cronometro.js`: o cronômetro (tempo calculado pelo início da partida menos as pausas).
+- `test/`: testes da fila e do cronômetro, com o test runner do próprio Node (sem instalar nada):
+
+```bash
+node --test
+```
+
+Os testes também rodam no GitHub a cada push e PR.
 
 ## Deploy no Vercel
 
 Duas formas, escolha a que preferir:
 
 **Opção A — pelo site do Vercel (mais simples):**
-1. Suba esse arquivo `index.html` pra um repositório no GitHub (pode ser um repo novo só com esse arquivo).
+1. Suba a pasta toda pra um repositório no GitHub (`index.html`, `js/`, `icons/`, `manifest.webmanifest` e `sw.js`).
 2. Entre em [vercel.com](https://vercel.com), "Add New… → Project", importe o repositório.
 3. Vercel detecta que é estático (sem framework) — não precisa configurar build command nem output directory. Deploy.
 
 **Opção B — pela linha de comando (mais rápido, sem GitHub):**
 ```bash
 npm i -g vercel
-cd pasta-onde-esta-o-index-html
+cd pasta-do-projeto
 vercel --prod
 ```
 Ele pergunta umas coisas (nome do projeto, etc.) e te devolve a URL pública.
