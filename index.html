@@ -340,6 +340,8 @@
 
   .match-actions{display:flex; gap:10px; margin-top:18px;}
   .match-actions .btn{margin:0;}
+  .match-actions-sub{margin-top:10px;}
+  .match-actions-sub .btn{flex:1 1 0; min-width:0; padding-left:8px; padding-right:8px;}
 
   .goal-log{margin-top:16px;}
   .goal-log-item{
@@ -2024,8 +2026,10 @@ function renderScoreboard(){
       '<button class="btn btn-secondary" id="btn-toggle-pause">'+(m.running?'⏸ Pausar':'▶ Continuar')+'</button>'+
       '<button class="btn btn-primary" id="btn-open-goal">⚽ Gol</button>'+
       '</div>'+
-      '<div class="cta-row"><button class="btn btn-secondary btn-sm" id="btn-open-save">🧤 Defesa difícil</button></div>'+
-      '<div class="cta-row"><button class="btn btn-ghost btn-sm" id="btn-end-early">Encerrar partida agora</button></div>';
+      '<div class="match-actions match-actions-sub">'+
+      '<button class="btn btn-secondary btn-sm" id="btn-open-save">🧤 Defesa difícil</button>'+
+      '<button class="btn btn-danger btn-sm" id="btn-end-early">🏁 Encerrar partida</button>'+
+      '</div>';
   } else {
     html += '<div class="result-panel">'+
       '<p>Empatou! Quem vai subir?</p>'+
