@@ -343,8 +343,6 @@
   .match-actions-sub{margin-top:10px;}
   .match-actions-sub .btn{flex:1 1 0; min-width:0; padding-left:8px; padding-right:8px;}
 
-  .goal-log{margin-top:16px;}
-
   .match-table{display:flex; gap:10px; margin-top:16px; text-align:left;}
   .mt-col{flex:1 1 0; min-width:0; background:var(--surface-2); border-radius:14px; padding:10px 10px 4px;}
   .mt-head{display:flex; align-items:center; gap:6px; font-family:var(--font-display); font-size:16px; margin-bottom:4px; min-width:0;}
@@ -361,7 +359,7 @@
   .mk-n{font-size:11px; font-weight:700; color:var(--gold); margin-top:2px;}
   .split-card{margin-bottom:18px;}
   .split-card .split-desc{font-size:12.5px; color:var(--text-muted); line-height:1.45; text-align:center; margin-top:12px;}
-
+  .goal-log{margin-top:16px;}
   .goal-log-item{
     display:flex; align-items:center; gap:8px;
     font-size:13.5px;
@@ -719,6 +717,7 @@ function defaultState(){
     initialSplitDone: false,
     splitMethod: 'alternado', // como montar os primeiros times: 'alternado' | 'sequencial' | 'sorteio' | 'sorteio-primeiros'
     splitDrawn: false,        // nos métodos de sorteio: já sorteou?
+    goalLimit: 0,             // limite de gols por partida (0 = sem limite). Chegando nele, a partida espera a confirmação pra encerrar
     nextTeamNumber: 1,
     teams: [],             // [{number, players:[ids]}] fila em ordem crescente de number
     champion: null,        // {number, players:[ids]} | null
@@ -752,6 +751,7 @@ function normalizeState(parsed){
     if(!parsed.teamSize) parsed.teamSize = 4; // sessões salvas antes desse ajuste
     if(!parsed.goalkeeperOrder) parsed.goalkeeperOrder = []; // sessões salvas antes desse ajuste
     if(Fila.SPLIT_METHODS.indexOf(parsed.splitMethod) === -1) parsed.splitMethod = 'alternado'; // sessões salvas antes do método de montagem
+    if(typeof parsed.goalLimit !== 'number' || parsed.goalLimit < 0) parsed.goalLimit = 0; // sessões salvas antes do limite de gols
     if(!parsed.mode) parsed.mode = 'rotation';               // sessões salvas antes do modo "times fechados"
     if(!parsed.closedTeams) parsed.closedTeams = [];
     if(!parsed.closedPick) parsed.closedPick = { a:null, b:null, outA:[], outB:[] };
@@ -1234,6 +1234,7 @@ function startMatch(durationMinutes){
     teamB: { number: teamB.number, players: teamB.players.slice(), color: colorB },
     durationSec: Math.round(durationMinutes*60),
     remainingSec: Math.round(durationMinutes*60),
+    goalLimit: state.goalLimit || 0,
     running: true,
     scoreA: 0,
     scoreB: 0,
@@ -1247,6 +1248,16 @@ function startMatch(durationMinutes){
   return true;
 }
 
+// algum time já fez o limite de gols da partida?
+function goalLimitReached(m){
+  return !!m && m.goalLimit > 0 && Math.max(m.scoreA, m.scoreB) >= m.goalLimit;
+}
+
+// a partida chegou ao fim (tempo esgotado ou limite de gols), mas só termina de verdade quando alguém confirma
+function matchIsOver(m){
+  return !!m && (m.remainingSec <= 0 || goalLimitReached(m));
+}
+
 function addGoal(team, scorerId, assistId){
   var m = state.currentMatch;
   if(!m) return;
@@ -1257,6 +1268,7 @@ function addGoal(team, scorerId, assistId){
   var goal = { team:team, scorerId:scorerId, assistId:assistId||null, ownGoal:ownGoal, remainingAtGoal:m.remainingSec };
   m.goals.push(goal);
   if(m.mode==='closed') normalizeParticipants(ctx, [goal]); // quem do elenco entra em campo marcando/assistindo passa a contar como "jogou"
+  if(m.running && !m.reopenedForEdit && goalLimitReached(m)) toggleClock(m); // limite de gols: congela o relógio, mas não encerra sozinho
   saveState();
   return goal;
 }
@@ -1301,7 +1313,7 @@ function removeSave(sv){
   return true;
 }
 
-function endMatch(result){ // 'A' | 'B' | 'draw-stay-A' | 'draw-stay-B' | 'draw-both-out'
+function endMatch(result){ // 'A' | 'B' | 'draw-stay-A' | 'draw-stay-B' | 'draw-both-out-A' | 'draw-both-out-B' (o lado citado vai na frente da fila)
   var m = state.currentMatch;
   if(!m) return;
 
@@ -1357,6 +1369,7 @@ function startClosedMatch(durationMinutes){
     teamB: { number:null, teamId:tb.id, name:tb.name, players:closedLineup('B'), color:'verde', colorKey:keys[1] },
     durationSec: Math.round(durationMinutes*60),
     remainingSec: Math.round(durationMinutes*60),
+    goalLimit: state.goalLimit || 0,
     running: true,
     scoreA: 0,
     scoreB: 0,
@@ -1390,9 +1403,11 @@ function setClosedTeamColor(teamId, key){
 }
 
 function resetSession(){
-  var keepMethod = state.splitMethod; // o jeito de montar os times costuma ser o mesmo toda semana
+  var keepMethod = state.splitMethod; // o jeito de montar os times e o limite de gols costumam ser os mesmos toda semana
+  var keepLimit = state.goalLimit;
   state = defaultState();
   state.splitMethod = keepMethod;
+  state.goalLimit = keepLimit;
   saveState();
 }
 
@@ -1408,6 +1423,9 @@ function resolveMatchEnd(){
     endMatch(m.scoreA > m.scoreB ? 'A' : 'B');
     renderAll();
   } else {
+    m.choosingDraw = true; // empate na fila: falta escolher quem sobe
+    delete m.drawBothOut;
+    saveState();
     renderPartida();
   }
 }
@@ -1432,6 +1450,8 @@ function editLastMatch(){
   var gone = snap.playerOrder.concat(snap.goalkeeperOrder).filter(function(id){ return !had(cur.playerOrder, id) && !had(cur.goalkeeperOrder, id); });
   snap.lastMatchSnapshot = null;
   snap.currentMatch.reopenedForEdit = true;
+  delete snap.currentMatch.choosingDraw;
+  delete snap.currentMatch.drawBothOut;
   snap.currentMatch.lateArrivals = (snap.currentMatch.lateArrivals || []).slice();
   state = Object.assign(defaultState(), snap, { mode:'rotation' }); // o snapshot só guarda a fila; o resto vem do padrão
   var m = state.currentMatch;
@@ -1675,7 +1695,6 @@ function renderFila(){
   if(totalPlayers === 0){
     html += renderTeamSizeSetup();
   }
-
   var choosingSplit = Fila.inInitialSplit(state) && !state.currentMatch;
   if(choosingSplit) html += renderSplitMethodSetup();
 
@@ -2016,6 +2035,7 @@ function renderPartida(){
         '<div class="duration-display" id="dur-display">'+pendingDuration+' <span>min</span></div>'+
         '<button id="dur-plus">+</button>'+
         '</div>';
+      html += renderGoalLimitRow();
       html += '<button class="btn btn-primary" id="btn-start-match">Iniciar partida</button>';
       html += '</div>';
     }
@@ -2023,6 +2043,20 @@ function renderPartida(){
 
   el.innerHTML = html;
   bindPartidaEvents();
+}
+
+function goalLimitText(n){
+  return n > 0 ? n+' <span>gol'+(n===1?'':'s')+'</span>' : 'Sem limite';
+}
+
+// limite de gols da próxima partida (0 = sem limite). Vale pra rotation e pra times fechados.
+function renderGoalLimitRow(){
+  return '<div class="waiting-note" style="text-align:center; margin:0">Limite de gols (termina quando um time chegar nele)</div>'+
+    '<div class="duration-row" style="margin-top:10px">'+
+    '<button id="lim-minus">–</button>'+
+    '<div class="duration-display" id="lim-display" style="font-size:30px">'+goalLimitText(state.goalLimit)+'</div>'+
+    '<button id="lim-plus">+</button>'+
+    '</div>';
 }
 
 // partida entre equipes fechadas: escolhe as duas equipes (qualquer uma contra qualquer uma) e quem joga de cada lado
@@ -2070,6 +2104,7 @@ function renderPartidaClosedSetup(){
     '<div class="duration-display" id="dur-display">'+pendingDuration+' <span>min</span></div>'+
     '<button id="dur-plus">+</button>'+
     '</div>';
+  html += renderGoalLimitRow();
   html += '<button class="btn btn-primary" id="btn-start-match"'+(problem?' disabled':'')+'>Iniciar partida</button>';
   html += '</div>';
   return html;
@@ -2078,6 +2113,8 @@ function renderPartidaClosedSetup(){
 function renderScoreboard(){
   var m = state.currentMatch;
   syncClock(m);
+  // tirou um gol enquanto escolhia quem sobe e o empate deixou de existir: volta pra confirmação normal
+  if(m.choosingDraw && m.scoreA !== m.scoreB){ delete m.choosingDraw; delete m.drawBothOut; }
   var editing = !!m.reopenedForEdit;
   var timerCls = 'timer-display' + (editing || !m.running?' paused':'') + (m.remainingSec<=60 && m.remainingSec>0 && m.running?' ending':'');
   var html = '<div class="scoreboard">';
@@ -2097,7 +2134,19 @@ function renderScoreboard(){
       '<button class="btn btn-primary" id="btn-open-goal">⚽ Gol</button>'+
       '</div>'+
       '<div class="cta-row"><button class="btn btn-secondary btn-sm" id="btn-finish-edit">Salvar correção e concluir</button></div>';
-  } else if(m.remainingSec>0){
+  } else if(m.choosingDraw){
+    html += renderDrawPanel(m);
+  } else if(matchIsOver(m)){
+    html += '<div class="result-panel">'+
+      '<p><strong style="color:var(--text)">'+(goalLimitReached(m) ? '🏁 Limite de '+m.goalLimit+' gol'+(m.goalLimit===1?'':'s')+' atingido' : '⏱ Tempo esgotado')+'</strong><br>'+
+      'Confira o placar. Se algo estiver errado, adicione ou tire lances abaixo antes de encerrar.</p>'+
+      '</div>'+
+      '<div class="match-actions">'+
+      '<button class="btn btn-secondary" id="btn-open-save">🧤 Defesa</button>'+
+      '<button class="btn btn-primary" id="btn-open-goal">⚽ Gol</button>'+
+      '</div>'+
+      '<div class="cta-row"><button class="btn btn-danger" id="btn-confirm-end">✅ Encerrar partida</button></div>';
+  } else {
     html += '<div class="match-actions">'+
       '<button class="btn btn-secondary" id="btn-toggle-pause">'+(m.running?'⏸ Pausar':'▶ Continuar')+'</button>'+
       '<button class="btn btn-primary" id="btn-open-goal">⚽ Gol</button>'+
@@ -2106,11 +2155,7 @@ function renderScoreboard(){
       '<button class="btn btn-secondary btn-sm" id="btn-open-save">🧤 Defesa difícil</button>'+
       '<button class="btn btn-danger btn-sm" id="btn-end-early">🏁 Encerrar partida</button>'+
       '</div>';
-  } else {
-    html += '<div class="result-panel">'+
-      '<p>Empatou! Quem vai subir?</p>'+
-      renderDrawChoice(m)+
-      '</div>';
+    if(m.goalLimit > 0) html += '<div class="waiting-note" style="text-align:center; margin:10px 0 0">🎯 Termina com '+m.goalLimit+' gol'+(m.goalLimit===1?'':'s')+' de um dos times</div>';
   }
 
   html += renderMatchTable(m);
@@ -2180,10 +2225,27 @@ function renderMatchTable(m){
   return '<div class="match-table">'+col('A')+col('B')+'</div>';
 }
 
+// empate na fila: escolhe quem fica. Se os dois saem, ainda escolhe qual deles vai na frente da fila.
+function renderDrawPanel(m){
+  if(m.drawBothOut){
+    return '<div class="result-panel">'+
+      '<p>Os dois voltam pra fila. Quem vai na frente? (decidam no par ou ímpar)</p>'+
+      '<button class="result-btn" data-draw-first="A">'+esc(sideLabel(m.teamA))+' vai primeiro</button>'+
+      '<button class="result-btn" data-draw-first="B">'+esc(sideLabel(m.teamB))+' vai primeiro</button>'+
+      '<div class="cta-row"><button class="btn btn-ghost" data-draw-back="step">← Voltar</button></div>'+
+      '</div>';
+  }
+  return '<div class="result-panel">'+
+    '<p>Empatou! Quem vai subir?</p>'+
+    renderDrawChoice(m)+
+    '<div class="cta-row"><button class="btn btn-ghost" data-draw-back="match">← Voltar pra corrigir lances</button></div>'+
+    '</div>';
+}
+
 function renderDrawChoice(m){
   return '<button class="result-btn" data-draw-stay="A">'+esc(sideLabel(m.teamA))+' fica</button>'+
     '<button class="result-btn" data-draw-stay="B">'+esc(sideLabel(m.teamB))+' fica</button>'+
-    '<button class="result-btn" style="color:var(--text-muted); font-weight:500;" data-draw-stay="none">Nenhum — os dois voltam pra fila</button>';
+    '<button class="result-btn" style="color:var(--text-muted); font-weight:500;" data-draw-stay="none">Nenhum, os dois voltam pra fila</button>';
 }
 
 function bindPartidaEvents(){
@@ -2197,6 +2259,15 @@ function bindPartidaEvents(){
     pendingDuration = Math.min(90, pendingDuration+1);
     document.getElementById('dur-display').innerHTML = pendingDuration+' <span>min</span>';
   });
+  var limMinus = document.getElementById('lim-minus');
+  var limPlus = document.getElementById('lim-plus');
+  function setGoalLimit(n){
+    state.goalLimit = Math.max(0, Math.min(30, n));
+    saveState();
+    document.getElementById('lim-display').innerHTML = goalLimitText(state.goalLimit);
+  }
+  if(limMinus) limMinus.addEventListener('click', function(){ setGoalLimit(state.goalLimit-1); });
+  if(limPlus) limPlus.addEventListener('click', function(){ setGoalLimit(state.goalLimit+1); });
   var pickA = document.getElementById('pick-team-a');
   var pickB = document.getElementById('pick-team-b');
   if(pickA) pickA.addEventListener('change', function(){
@@ -2289,12 +2360,37 @@ function bindPartidaEvents(){
     resolveMatchEnd();
   });
 
+  var confirmEndBtn = document.getElementById('btn-confirm-end');
+  if(confirmEndBtn) confirmEndBtn.addEventListener('click', function(){
+    resolveMatchEnd(); // é o próprio botão de confirmar: vitória encerra, empate pergunta quem sobe
+  });
+
   document.querySelectorAll('[data-draw-stay]').forEach(function(btn){
     btn.addEventListener('click', function(){
+      var m = state.currentMatch;
       var v = btn.getAttribute('data-draw-stay');
-      var result = v==='A' ? 'draw-stay-A' : (v==='B' ? 'draw-stay-B' : 'draw-both-out');
-      endMatch(result);
+      if(v==='none'){
+        if(m){ m.drawBothOut = true; saveState(); renderPartida(); } // falta escolher quem vai na frente da fila
+        return;
+      }
+      endMatch(v==='A' ? 'draw-stay-A' : 'draw-stay-B');
       renderAll();
+    });
+  });
+  document.querySelectorAll('[data-draw-first]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      endMatch(btn.getAttribute('data-draw-first')==='A' ? 'draw-both-out-A' : 'draw-both-out-B');
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-draw-back]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var m = state.currentMatch;
+      if(!m) return;
+      if(btn.getAttribute('data-draw-back')==='step') delete m.drawBothOut;
+      else { delete m.choosingDraw; delete m.drawBothOut; }
+      saveState();
+      renderPartida();
     });
   });
 }
@@ -2344,9 +2440,10 @@ function startTimerLoop(){
       syncClock(m);
       saveState();
       if(m.remainingSec<=0){
-        m.running = false;
+        m.running = false; // o tempo acabou, mas a partida só encerra quando alguém confirmar
+        saveState();
         notifyMatchEnd();
-        resolveMatchEnd();
+        renderAll();
       } else if(currentTab==='partida'){
         var t = document.getElementById('timer-text');
         if(t){
@@ -2458,8 +2555,11 @@ function bindGoalModalEvents(){
 }
 
 function commitGoalDraft(assistId){
+  var m = state.currentMatch;
+  var wasOver = matchIsOver(m);
   var goal = addGoal(goalDraft.team, goalDraft.scorerId, assistId);
   hideModal();
+  if(!wasOver && matchIsOver(m)) notifyMatchEnd(); // bateu o limite de gols: avisa igual ao fim do tempo
   renderPartida();
   if(goal) showUndoToast('⚽ Gol de '+playerName(goal.scorerId)+' registrado', function(){ removeGoal(goal); });
 }
@@ -2541,7 +2641,6 @@ function renderSaveModalStep(){
     }
     html += modalHead('Quem defendeu? ('+esc(sideLabel(team))+')');
     html += hint;
-    html += modalHead('Quem defendeu? ('+esc(sideLabel(team))+')');
     html += '<div class="pick-grid">';
     shown.forEach(function(id){
       html += '<button class="pick-btn" data-save-player="'+id+'">'+(state.players[id].fixedGoalkeeper?'🧤 ':'')+esc(playerName(id))+'</button>';
@@ -3103,6 +3202,8 @@ function entryResultLabel(m){
   var closedEntry = m.mode==='closed';
   return m.result==='draw-stay-A' ? 'Empate — '+entrySideLabel(m,'A')+' ficou' :
     m.result==='draw-stay-B' ? 'Empate — '+entrySideLabel(m,'B')+' ficou' :
+    m.result==='draw-both-out-A' ? 'Empate — os dois saíram, '+entrySideLabel(m,'A')+' na frente' :
+    m.result==='draw-both-out-B' ? 'Empate — os dois saíram, '+entrySideLabel(m,'B')+' na frente' :
     m.result==='draw-both-out' ? 'Empate — os dois saíram' :
     m.result==='draw' ? (closedEntry ? 'Empate' : 'Empate — os dois saíram') :
     m.result==='draw-edited' ? 'Empate (placar corrigido)' : '';

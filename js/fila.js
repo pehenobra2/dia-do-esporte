@@ -240,7 +240,8 @@
     else if(result==='B'){ winnerTeam=m.teamB; loserTeams=[m.teamA]; }
     else if(result==='draw-stay-A'){ stayTeam=m.teamA; loserTeams=[m.teamB]; }
     else if(result==='draw-stay-B'){ stayTeam=m.teamB; loserTeams=[m.teamA]; }
-    else { loserTeams=[m.teamA, m.teamB]; }
+    else if(result==='draw-both-out-B'){ loserTeams=[m.teamB, m.teamA]; } // B vai na frente da fila
+    else { loserTeams=[m.teamA, m.teamB]; }                              // 'draw-both-out' e 'draw-both-out-A': A na frente
     var continuingTeam = winnerTeam || stayTeam;
     var keepSpotIds = (m.keepQueueSpot || []).slice();
     function inRotation(id){ return stillInRotation(s, id); }

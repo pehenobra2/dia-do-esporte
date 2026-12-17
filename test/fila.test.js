@@ -264,3 +264,21 @@ test('método desconhecido cai no alternado', function(){
   assert.equal(Fila.splitMethod(s), 'alternado');
   assert.equal(Fila.changeSplitMethod(s, 'qualquer-coisa'), false);
 });
+
+test('empate com os dois saindo: A vai na frente da fila (padrão antigo e draw-both-out-A)', function(){
+  ['draw-both-out', 'draw-both-out-A'].forEach(function(resultado){
+    var s = novaSessao();
+    chegam(s, 'ABCDEFGHIJKL');
+    comecaPartida(s);
+    terminaPartida(s, resultado);
+    assert.deepEqual(fila(s).map(function(x){ return x[1]; }), ['IJKL','ACEG','BDFH']);
+  });
+});
+
+test('empate com os dois saindo: B vai na frente da fila (draw-both-out-B)', function(){
+  var s = novaSessao();
+  chegam(s, 'ABCDEFGHIJKL');
+  comecaPartida(s);
+  terminaPartida(s, 'draw-both-out-B');
+  assert.deepEqual(fila(s).map(function(x){ return x[1]; }), ['IJKL','BDFH','ACEG']);
+});

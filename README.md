@@ -105,9 +105,9 @@ Os dados vão dentro do próprio link (depois do `#`), comprimidos. Não passam 
 
 O resultado **não precisa mais ser escolhido** — o app decide sozinho pelo placar (quem fez mais gols venceu). Isso muda dependendo de como a partida termina:
 
-- **Tempo esgota sozinho**: sem popup nenhum. Se o placar tiver um vencedor, ele já vira "Time da vez" na hora. O celular vibra + toca um beep pra avisar (veja abaixo).
+- **Tempo esgota sozinho** (ou o **limite de gols** é atingido): o relógio para, o celular vibra + toca um beep (veja abaixo) e aparece o painel de confirmação com **✅ Encerrar partida**. Nada é encerrado sozinho, então dá pra corrigir gols e defesas antes. Ao confirmar, se o placar tiver um vencedor, ele vira "Time da vez".
 - **Você aperta "🏁 Encerrar partida"** (botão vermelho ao lado de "Defesa difícil", antes do tempo acabar): aparece um popup de confirmação — "Tem certeza que quer encerrar a partida agora?" — com o placar atual mostrado. Só depois de confirmar é que o resultado é processado. Cancelar não muda nada, a partida continua normalmente.
-- **Empate** (placar igual, nos dois casos acima): como não dá pra saber sozinho quem fica, aparece a pergunta **"Empatou! Quem vai subir?"** com Time Preto, Time Verde, ou nenhum dos dois (os dois voltam pro fim da fila). Isso não conta como vitória nas estatísticas (só quem vence de verdade ganha ponto de "V"), mas o time escolhido continua como "Time da vez" — igual teria ficado se tivesse vencido.
+- **Empate** (placar igual, nos dois casos acima): como não dá pra saber sozinho quem fica, aparece a pergunta **"Empatou! Quem vai subir?"** com Time Preto, Time Verde, ou nenhum dos dois (os dois voltam pro fim da fila). Se escolher **nenhum**, o app pergunta ainda **quem vai na frente da fila** (pra decidir no par ou ímpar): o time escolhido fica antes do outro. Dá pra tocar em **← Voltar** pra corrigir lances antes de decidir. Isso não conta como vitória nas estatísticas (só quem vence de verdade ganha ponto de "V"), mas o time escolhido continua como "Time da vez" — igual teria ficado se tivesse vencido.
 
 ## Editar a fila — toque no nome (sandbox)
 
@@ -177,9 +177,17 @@ Só na **última** partida do modo Fila por chegada, existe ainda o botão **↩
 
 > Partidas gravadas por versões bem antigas do app (só com nomes) são convertidas sozinhas quando dá pra identificar cada jogador pelo nome; se não der, ficam só pra leitura.
 
+## Limite de gols
+
+Na tela da partida, antes de iniciar, tem o seletor **Limite de gols** (– / +). O padrão é **Sem limite**. Com um limite, por exemplo 2, a partida acaba quando um dos times faz 2 gols: o relógio para, o celular avisa (vibração e beep) e aparece o painel **Limite de 2 gols atingido**. A partida **não encerra sozinha**. Dá pra adicionar ou tirar gols e defesas e, quando estiver tudo certo, tocar em **✅ Encerrar partida**.
+
+- Se você tirar um gol e o placar ficar abaixo do limite, a partida volta ao normal, com o relógio pausado e o botão **▶ Continuar**.
+- A fila só anda depois que você confirmar, então nenhuma partida nova começa antes disso.
+- O limite escolhido fica salvo e continua o mesmo depois de **Encerrar sessão**. Vale também no modo Times fechados.
+
 ## Aviso de fim de partida (vibração + som)
 
-Quando o cronômetro chega a zero **sozinho** (não quando você aperta "🏁 Encerrar partida"), o celular vibra num padrão de chamar atenção e toca um beep curto. O áudio é destravado no toque de "Iniciar partida" (gesto do usuário), então funciona mesmo com a tela apagada ou em segundo plano na maioria dos Android.
+Quando o cronômetro chega a zero **sozinho** ou o **limite de gols** é atingido (não quando você aperta "🏁 Encerrar partida"), o celular vibra num padrão de chamar atenção e toca um beep curto. O áudio é destravado no toque de "Iniciar partida" (gesto do usuário), então funciona mesmo com a tela apagada ou em segundo plano na maioria dos Android.
 
 > **Limitação:** vibração não funciona no iPhone/Safari — é bloqueio da própria Apple na Web, não tem contorno via navegador. Nesse caso só o beep sonoro dispara.
 
