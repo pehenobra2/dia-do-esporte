@@ -1996,6 +1996,7 @@ function bindClosedFilaEvents(){
    RENDER — Partida
    ========================================================================== */
 var pendingDuration = 10;
+var partidaHistoryView = false; // com partida rolando: true = mostrando só o histórico (consulta), false = o placar
 
 function fmtTime(totalSec){
   totalSec = Math.max(0, totalSec);
@@ -2011,8 +2012,9 @@ function renderPartida(){
 
   if(state.currentMatch){
     pulse.classList.remove('hidden');
-    html += renderScoreboard();
+    html += partidaHistoryView ? renderPartidaHistoryView() : renderScoreboard();
   } else {
+    partidaHistoryView = false;
     pulse.classList.add('hidden');
     var m = isClosed() ? null : getMatchup();
     if(isClosed()){
@@ -2041,8 +2043,18 @@ function renderPartida(){
     }
   }
 
+  if(!state.currentMatch) html += renderHistoryList(false); // sem partida rolando: histórico logo abaixo de começar a partida
   el.innerHTML = html;
   bindPartidaEvents();
+  bindHistoryEvents(el);
+}
+
+// com partida rolando, o histórico é só pra consultar: nada de configurar, iniciar ou editar enquanto ela não terminar
+function renderPartidaHistoryView(){
+  var m = state.currentMatch;
+  return '<button class="btn btn-secondary" id="btn-hide-history">← Voltar pra partida ('+esc(sideLabel(m.teamA))+' '+m.scoreA+' × '+m.scoreB+' '+esc(sideLabel(m.teamB))+')</button>'+
+    '<div class="waiting-note" style="margin-top:10px">Tem uma partida em andamento, então aqui só dá pra consultar o histórico.</div>'+
+    renderHistoryList(true);
 }
 
 function goalLimitText(n){
@@ -2156,6 +2168,10 @@ function renderScoreboard(){
       '<button class="btn btn-danger btn-sm" id="btn-end-early">🏁 Encerrar partida</button>'+
       '</div>';
     if(m.goalLimit > 0) html += '<div class="waiting-note" style="text-align:center; margin:10px 0 0">🎯 Termina com '+m.goalLimit+' gol'+(m.goalLimit===1?'':'s')+' de um dos times</div>';
+  }
+
+  if(!editing && state.matchHistory.length){
+    html += '<div class="cta-row"><button class="btn btn-ghost btn-sm" id="btn-show-history">📋 Ver histórico de partidas</button></div>';
   }
 
   html += renderMatchTable(m);
@@ -2360,6 +2376,19 @@ function bindPartidaEvents(){
     resolveMatchEnd();
   });
 
+  var showHistoryBtn = document.getElementById('btn-show-history');
+  if(showHistoryBtn) showHistoryBtn.addEventListener('click', function(){
+    partidaHistoryView = true;
+    renderPartida();
+    window.scrollTo(0, 0);
+  });
+  var hideHistoryBtn = document.getElementById('btn-hide-history');
+  if(hideHistoryBtn) hideHistoryBtn.addEventListener('click', function(){
+    partidaHistoryView = false;
+    renderPartida();
+    window.scrollTo(0, 0);
+  });
+
   var confirmEndBtn = document.getElementById('btn-confirm-end');
   if(confirmEndBtn) confirmEndBtn.addEventListener('click', function(){
     resolveMatchEnd(); // é o próprio botão de confirmar: vitória encerra, empate pergunta quem sobe
@@ -2441,6 +2470,7 @@ function startTimerLoop(){
       saveState();
       if(m.remainingSec<=0){
         m.running = false; // o tempo acabou, mas a partida só encerra quando alguém confirmar
+        partidaHistoryView = false; // se estava olhando o histórico, volta pro placar com o botão de encerrar
         saveState();
         notifyMatchEnd();
         renderAll();
@@ -3247,35 +3277,41 @@ function renderStats(){
   html += '</tbody></table>';
   html += '<div class="waiting-note">D = defesas difíceis. Gols, defesas e jogos entram aqui quando a partida termina.</div>';
 
-  if(state.matchHistory.length){
-    html += '<h2 class="section-title">Histórico de partidas</h2>';
-    var lastIdx = state.matchHistory.length - 1;
-    for(var idx = lastIdx; idx >= 0; idx--){
-      var m = state.matchHistory[idx];
-      var emojiA = entryEmoji(m,'A'), emojiB = entryEmoji(m,'B');
-      var nameA = entrySideLabel(m,'A'), nameB = entrySideLabel(m,'B');
-      var closedEntry = m.mode==='closed';
-      var goalsLine = (m.goals||[]).map(function(g){
-        return (g.team==='A'?emojiA:emojiB)+' '+esc(goalScorerName(g))+(g.ownGoal?' (contra)':'')+(goalAssistName(g)?' (assist. '+esc(goalAssistName(g))+')':'');
-      }).join(' · ');
-      var resultLabel = esc(entryResultLabel(m));
-      var savesLine = savesSummary(m.saves);
-      var lastEditable = idx===lastIdx && canEditLastMatch();
-      var btns = '';
-      if(canEditEntry(m)) btns += '<button class="btn btn-secondary btn-sm" data-edit-match="'+idx+'">✏️ Editar partida</button>';
-      if(lastEditable) btns += '<button class="btn btn-ghost btn-sm" data-edit-last-match="1">↩️ Reabrir e refazer a fila</button>';
-      html += '<div class="history-item'+(lastEditable?' editable':'')+'" data-history-index="'+idx+'">'+
-        '<div class="h-top"><span>'+(closedEntry?emojiA+' ':'')+esc(nameA)+'</span><span>'+m.scoreA+' × '+m.scoreB+'</span><span>'+esc(nameB)+(closedEntry?' '+emojiB:'')+'</span></div>'+
-        (resultLabel? '<div class="h-goals" style="color:var(--text)">'+resultLabel+'</div>' : '')+
-        (goalsLine? '<div class="h-goals">'+goalsLine+'</div>' : '<div class="h-goals">Sem gols.</div>')+
-        (savesLine? '<div class="h-goals">🧤 Defesas difíceis: '+esc(savesLine)+'</div>' : '')+
-        (btns? '<div class="match-actions-inline">'+btns+'</div>' : '')+
-        '</div>';
-    }
-  }
+  html += renderHistoryList(false);
 
   el.innerHTML = html;
   bindStatsEvents();
+}
+
+// lista de partidas do histórico, usada na aba Estatísticas e na aba Partida.
+// readOnly: sem botões de editar (enquanto tem partida rolando, só consulta)
+function renderHistoryList(readOnly){
+  if(!state.matchHistory.length) return '';
+  var html = '<h2 class="section-title">Histórico de partidas</h2>';
+  var lastIdx = state.matchHistory.length - 1;
+  for(var idx = lastIdx; idx >= 0; idx--){
+    var m = state.matchHistory[idx];
+    var emojiA = entryEmoji(m,'A'), emojiB = entryEmoji(m,'B');
+    var nameA = entrySideLabel(m,'A'), nameB = entrySideLabel(m,'B');
+    var closedEntry = m.mode==='closed';
+    var goalsLine = (m.goals||[]).map(function(g){
+      return (g.team==='A'?emojiA:emojiB)+' '+esc(goalScorerName(g))+(g.ownGoal?' (contra)':'')+(goalAssistName(g)?' (assist. '+esc(goalAssistName(g))+')':'');
+    }).join(' · ');
+    var resultLabel = esc(entryResultLabel(m));
+    var savesLine = savesSummary(m.saves);
+    var lastEditable = !readOnly && idx===lastIdx && canEditLastMatch();
+    var btns = '';
+    if(!readOnly && canEditEntry(m)) btns += '<button class="btn btn-secondary btn-sm" data-edit-match="'+idx+'">✏️ Editar partida</button>';
+    if(lastEditable) btns += '<button class="btn btn-ghost btn-sm" data-edit-last-match="1">↩️ Reabrir e refazer a fila</button>';
+    html += '<div class="history-item'+(lastEditable?' editable':'')+'" data-history-index="'+idx+'">'+
+      '<div class="h-top"><span>'+(closedEntry?emojiA+' ':'')+esc(nameA)+'</span><span>'+m.scoreA+' × '+m.scoreB+'</span><span>'+esc(nameB)+(closedEntry?' '+emojiB:'')+'</span></div>'+
+      (resultLabel? '<div class="h-goals" style="color:var(--text)">'+resultLabel+'</div>' : '')+
+      (goalsLine? '<div class="h-goals">'+goalsLine+'</div>' : '<div class="h-goals">Sem gols.</div>')+
+      (savesLine? '<div class="h-goals">🧤 Defesas difíceis: '+esc(savesLine)+'</div>' : '')+
+      (btns? '<div class="match-actions-inline">'+btns+'</div>' : '')+
+      '</div>';
+  }
+  return html;
 }
 
 // nomes de quem marcou/assistiu: sempre o nome atual do jogador (se ele foi renomeado, o histórico acompanha)
@@ -3292,10 +3328,15 @@ function bindStatsEvents(){
   if(exportPlayers) exportPlayers.addEventListener('click', function(){ openExportModal('players'); });
   var exportMatches = document.getElementById('btn-export-matches');
   if(exportMatches) exportMatches.addEventListener('click', function(){ openExportModal('matches'); });
-  document.querySelectorAll('[data-edit-match]').forEach(function(btn){
+  bindHistoryEvents(document.getElementById('screen-stats'));
+}
+
+// botões de editar do histórico, só dentro da tela indicada (a lista aparece em mais de uma aba)
+function bindHistoryEvents(root){
+  root.querySelectorAll('[data-edit-match]').forEach(function(btn){
     btn.addEventListener('click', function(){ openEditMatch(parseInt(btn.getAttribute('data-edit-match'), 10)); });
   });
-  var editBtn = document.querySelector('[data-edit-last-match]');
+  var editBtn = root.querySelector('[data-edit-last-match]');
   if(!editBtn) return;
   editBtn.addEventListener('click', function(){
     var sheet = document.getElementById('modal-sheet');

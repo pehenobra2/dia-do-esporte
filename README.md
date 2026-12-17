@@ -156,9 +156,16 @@ No modal de gol, depois dos botões rápidos com os jogadores do time escolhido,
 
 O mesmo select aparece no passo de assistência, pelo mesmo motivo.
 
+## Histórico de partidas (nas duas abas)
+
+O **Histórico de partidas** aparece em dois lugares, com o mesmo conteúdo: na aba **Estatísticas** (por causa da foto) e na aba **Partida**.
+
+- **Sem partida rolando**: na aba Partida o histórico fica logo abaixo do botão de iniciar, com o **✏️ Editar partida** de cada jogo.
+- **Com partida rolando**: o placar aparece e logo abaixo dos botões tem **📋 Ver histórico de partidas**. Ele abre uma tela só de consulta, sem configuração, sem iniciar partida e sem botões de editar, com o botão **← Voltar pra partida** no topo. Se o tempo acabar enquanto você olha o histórico, o app volta sozinho pro placar com o botão de encerrar.
+
 ## Editar qualquer partida (errou o gol, a assistência ou o time)
 
-Na aba **Estatísticas**, **todas** as partidas do histórico têm um botão **✏️ Editar partida** (não só a última, e nos dois modos). Abre uma tela com cada gol da partida, onde você pode:
+Na aba **Estatísticas** (ou na aba **Partida**, quando não tem partida rolando), **todas** as partidas do histórico têm um botão **✏️ Editar partida** (não só a última, e nos dois modos). Abre uma tela com cada gol da partida, onde você pode:
 
 - Trocar **pra qual equipe é o gol**, **quem marcou** e **quem deu a assistência** (os selects separam o time que recebe o gol, o adversário — escolher alguém dele vira **gol contra** automaticamente — e os outros jogadores, como goleiros fixos).
 - **Remover** um gol, ou **＋ Adicionar gol** que faltou.
