@@ -135,7 +135,7 @@
     padding-bottom:4px;
   }
   .add-row input{
-    flex:1;
+    flex:1; min-width:0;
     background:var(--surface);
     border:1px solid var(--line);
     color:var(--text);
@@ -344,6 +344,24 @@
   .match-actions-sub .btn{flex:1 1 0; min-width:0; padding-left:8px; padding-right:8px;}
 
   .goal-log{margin-top:16px;}
+
+  .match-table{display:flex; gap:10px; margin-top:16px; text-align:left;}
+  .mt-col{flex:1 1 0; min-width:0; background:var(--surface-2); border-radius:14px; padding:10px 10px 4px;}
+  .mt-head{display:flex; align-items:center; gap:6px; font-family:var(--font-display); font-size:16px; margin-bottom:4px; min-width:0;}
+  .mt-head .mt-title{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .mt-head .side-dot{width:8px; height:8px; border-radius:50%; flex:none;}
+  .mt-head .side-dot.preto{background:var(--c-preto-s); border:1.5px solid var(--c-preto-b);}
+  .mt-head .side-dot.verde{background:var(--c-verde-s); border:1.5px solid var(--c-verde-b);}
+  .mt-row{display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:36px; padding:5px 0; border-top:1px solid var(--line); font-size:14px;}
+  .mt-name{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .mt-row.extra .mt-name{color:var(--text-muted);}
+  .mt-marks{display:flex; align-items:flex-start; gap:7px; flex:none;}
+  .mk{display:inline-flex; flex-direction:column; align-items:center; line-height:1;}
+  .mk-e{font-size:16px;}
+  .mk-n{font-size:11px; font-weight:700; color:var(--gold); margin-top:2px;}
+  .split-card{margin-bottom:18px;}
+  .split-card .split-desc{font-size:12.5px; color:var(--text-muted); line-height:1.45; text-align:center; margin-top:12px;}
+
   .goal-log-item{
     display:flex; align-items:center; gap:8px;
     font-size:13.5px;
@@ -699,6 +717,8 @@ function defaultState(){
     players: {},          // id -> {id, name, games, goals, assists, ownGoals, wins, fixedGoalkeeper}
     arrivalsSoFar: 0,
     initialSplitDone: false,
+    splitMethod: 'alternado', // como montar os primeiros times: 'alternado' | 'sequencial' | 'sorteio' | 'sorteio-primeiros'
+    splitDrawn: false,        // nos métodos de sorteio: já sorteou?
     nextTeamNumber: 1,
     teams: [],             // [{number, players:[ids]}] fila em ordem crescente de number
     champion: null,        // {number, players:[ids]} | null
@@ -731,6 +751,7 @@ function normalizeState(parsed){
     if(!parsed.teams) parsed.teams = [];
     if(!parsed.teamSize) parsed.teamSize = 4; // sessões salvas antes desse ajuste
     if(!parsed.goalkeeperOrder) parsed.goalkeeperOrder = []; // sessões salvas antes desse ajuste
+    if(Fila.SPLIT_METHODS.indexOf(parsed.splitMethod) === -1) parsed.splitMethod = 'alternado'; // sessões salvas antes do método de montagem
     if(!parsed.mode) parsed.mode = 'rotation';               // sessões salvas antes do modo "times fechados"
     if(!parsed.closedTeams) parsed.closedTeams = [];
     if(!parsed.closedPick) parsed.closedPick = { a:null, b:null, outA:[], outB:[] };
@@ -1192,7 +1213,7 @@ function sideHex(color){ return sideColorInfo(color==='verde' ? 'verde' : 'preto
 function startMatch(durationMinutes){
   if(isClosed()) return startClosedMatch(durationMinutes);
   var m = getMatchup();
-  if(!m.ready) return false;
+  if(!m.ready || Fila.needsDraw(state)) return false;
 
   var teamA, teamB;
   if(state.champion){
@@ -1369,7 +1390,9 @@ function setClosedTeamColor(teamId, key){
 }
 
 function resetSession(){
+  var keepMethod = state.splitMethod; // o jeito de montar os times costuma ser o mesmo toda semana
   state = defaultState();
+  state.splitMethod = keepMethod;
   saveState();
 }
 
@@ -1550,6 +1573,46 @@ function bindTeamSizeSetupEvents(){
   });
 }
 
+var SPLIT_INFO = {
+  'alternado': { chip:'🔀 Alternado', desc:'Quem chega vai alternando entre o time 1 e o time 2 até completar os dois. Depois, segue a ordem de chegada.' },
+  'sequencial': { chip:'➡️ Por ordem', desc:'Os primeiros a chegar fecham o time 1, os próximos fecham o time 2, e assim por diante, sempre pela ordem de chegada.' },
+  'sorteio': { chip:'🎲 Sorteio', desc:'Cadastre todo mundo e toque em Sortear: todos os times são embaralhados, inclusive quem fica na fila.' },
+  'sorteio-primeiros': { chip:'🎲 Sorteio dos 2 primeiros', desc:'Só quem vai jogar primeiro (os dois primeiros times) entra no sorteio. Quem chegou depois segue a ordem de chegada.' }
+};
+
+// escolha de como montar os primeiros times. Vale até a 1ª partida começar.
+function renderSplitMethodSetup(){
+  var cur = Fila.splitMethod(state);
+  var chips = Fila.SPLIT_METHODS.map(function(k){
+    return '<button class="preset-chip'+(k===cur?' active':'')+'" data-split-method="'+k+'">'+SPLIT_INFO[k].chip+'</button>';
+  }).join('');
+  return '<div class="setup-card split-card">'+
+    '<h2 class="section-title" style="margin-top:0">Como montar os primeiros times?</h2>'+
+    '<div class="preset-row" style="margin-top:0">'+chips+'</div>'+
+    '<div class="split-desc">'+SPLIT_INFO[cur].desc+'</div>'+
+    '</div>';
+}
+
+function bindSplitMethodEvents(){
+  document.querySelectorAll('[data-split-method]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var k = btn.getAttribute('data-split-method');
+      if(k === Fila.splitMethod(state)) return;
+      if(Fila.changeSplitMethod(state, k)){
+        saveState();
+        renderAll();
+      }
+    });
+  });
+  var drawBtn = document.getElementById('btn-draw-teams');
+  if(drawBtn) drawBtn.addEventListener('click', function(){
+    if(Fila.sortearTimes(state)){
+      saveState();
+      renderAll();
+    }
+  });
+}
+
 function renderGoalkeeperSection(){
   var ids = state.goalkeeperOrder.filter(function(id){ return !!state.players[id]; });
   var chips = ids.map(function(id){
@@ -1613,6 +1676,9 @@ function renderFila(){
     html += renderTeamSizeSetup();
   }
 
+  var choosingSplit = Fila.inInitialSplit(state) && !state.currentMatch;
+  if(choosingSplit) html += renderSplitMethodSetup();
+
   html += '<div class="add-row">'+
     '<input type="text" id="input-new-player" placeholder="Nome de quem chegou..." autocomplete="off" />'+
     '<button id="btn-add-player">Adicionar</button>'+
@@ -1622,11 +1688,12 @@ function renderFila(){
   html += renderGoalkeeperSection();
 
   if(totalPlayers === 0){
-    html += '<div class="empty-state"><span class="big">🥅</span>Adicione o primeiro jogador que chegou na quadra.<br>A ordem de chegada define os times automaticamente.</div>';
+    html += '<div class="empty-state"><span class="big">🥅</span>Adicione o primeiro jogador que chegou na quadra.<br>Os times são montados do jeito que você escolheu acima.</div>';
     el.innerHTML = html;
     bindFilaEvents();
     bindTeamSizeSetupEvents();
     bindModeSelectorEvents();
+    bindSplitMethodEvents();
     return;
   }
 
@@ -1669,7 +1736,8 @@ function renderFila(){
       var have = (m.teamA?m.teamA.players.length:0) + (m.teamB?m.teamB.players.length:0);
       var missing = state.teamSize*2 - have;
       html += '<div class="waiting-note">Faltam '+missing+' jogador'+(missing===1?'':'es')+' pra fechar o próximo confronto.</div>';
-    } else {
+    }
+    if(m.ready && !Fila.needsDraw(state)){
       html += '<div class="cta-row"><button class="btn btn-primary" id="btn-go-start-match">Ir pra tela de partida →</button></div>';
     }
 
@@ -1680,10 +1748,16 @@ function renderFila(){
         html += renderTeamCard(t, {});
       });
     }
+    if(choosingSplit && Fila.isDrawMethod(state) && Fila.flattenQueue(state).length >= 2){
+      var drawn = !!state.splitDrawn;
+      html += '<div class="cta-row"><button class="btn '+(drawn?'btn-secondary':'btn-primary')+'" id="btn-draw-teams">🎲 '+(drawn?'Sortear de novo':'Sortear times')+'</button></div>';
+      if(!drawn) html += '<div class="waiting-note">Os times acima ainda são provisórios (ordem de chegada). Quando todo mundo tiver chegado, toque em Sortear.</div>';
+    }
   }
 
   el.innerHTML = html;
   bindFilaEvents();
+  bindSplitMethodEvents();
 }
 
 function bindFilaEvents(){
@@ -1926,6 +2000,8 @@ function renderPartida(){
       html += renderPartidaClosedSetup();
     } else if(!m.ready){
       html += '<div class="waiting-block"><span class="big">⏳</span>Ainda não dá pra começar.<br>Complete os dois próximos times na aba Fila.</div>';
+    } else if(Fila.needsDraw(state)){
+      html += '<div class="waiting-block"><span class="big">🎲</span>Falta sortear os times.<br>Toque em Sortear times na aba Fila.</div>';
     } else {
       html += '<h2 class="section-title">Próxima partida</h2>';
       html += '<div class="setup-card">';
@@ -2037,6 +2113,8 @@ function renderScoreboard(){
       '</div>';
   }
 
+  html += renderMatchTable(m);
+
   var events = [];
   m.goals.forEach(function(g, idx){ events.push({ kind:'goal', idx:idx, t:g.remainingAtGoal, item:g }); });
   (m.saves||[]).forEach(function(sv, idx){ events.push({ kind:'save', idx:idx, t:sv.remainingAtSave, item:sv }); });
@@ -2061,6 +2139,45 @@ function renderScoreboard(){
 
   html += '</div>';
   return html;
+}
+
+// gols e assistências de cada pessoa de um lado da partida. Gol contra não conta pra quem fez.
+function matchSideRows(m, side){
+  var team = side==='A' ? m.teamA : m.teamB;
+  var tally = {};
+  function t(id){ return tally[id] || (tally[id] = { g:0, a:0 }); }
+  m.goals.forEach(function(g){
+    if(g.team !== side) return;
+    if(g.scorerId && !g.ownGoal) t(g.scorerId).g++;
+    if(g.assistId) t(g.assistId).a++;
+  });
+  var ids = team.players.slice();
+  // quem marcou/assistiu por esse lado sem estar em quadra (goleiro fixo, quem já saiu...) aparece no fim
+  Object.keys(tally).forEach(function(id){ if(ids.indexOf(id) === -1) ids.push(id); });
+  return ids.map(function(id){
+    var c = tally[id] || { g:0, a:0 };
+    return { id:id, g:c.g, a:c.a, extra: team.players.indexOf(id) === -1 };
+  });
+}
+
+function matchMark(emoji, n, label){
+  if(!n) return '';
+  return '<span class="mk" title="'+n+' '+label+'" aria-label="'+n+' '+label+'"><span class="mk-e">'+emoji+'</span>'+(n>1 ? '<span class="mk-n">'+n+'</span>' : '')+'</span>';
+}
+
+// tabelinha dos jogadores de cada time durante a partida: ⚽ por gol e 👟 por assistência (com o número embaixo a partir de 2)
+function renderMatchTable(m){
+  function col(side){
+    var team = side==='A' ? m.teamA : m.teamB;
+    var rows = matchSideRows(m, side).map(function(r){
+      var p = state.players[r.id];
+      var keeper = p && p.fixedGoalkeeper ? '🧤 ' : '';
+      return '<div class="mt-row'+(r.extra?' extra':'')+'"><span class="mt-name">'+keeper+esc(playerName(r.id))+'</span>'+
+        '<span class="mt-marks">'+matchMark('⚽', r.g, r.g===1?'gol':'gols')+matchMark('👟', r.a, r.a===1?'assistência':'assistências')+'</span></div>';
+    }).join('');
+    return '<div class="mt-col"><div class="mt-head" style="color:var(--c-'+team.color+')"><span class="side-dot '+team.color+'"></span><span class="mt-title">'+esc(sideLabel(team))+'</span></div>'+rows+'</div>';
+  }
+  return '<div class="match-table">'+col('A')+col('B')+'</div>';
 }
 
 function renderDrawChoice(m){
@@ -2412,7 +2529,18 @@ function renderSaveModalStep(){
   } else {
     var team = saveDraftTeam==='A' ? m.teamA : m.teamB;
     var keepers = state.goalkeeperOrder.filter(function(id){ return state.players[id] && !state.players[id].removed; });
-    var shown = keepers.concat(team.players.filter(function(id){ return keepers.indexOf(id)===-1; }));
+    var shown, hint = '';
+    if(keepers.length){
+      // com goleiro fixo na pelada, só eles aparecem de cara (jogador de linha fica no "Foi outra pessoa?")
+      shown = keepers;
+    } else {
+      // sem goleiro fixo: vai direto pra lista de quem está de fora da partida, que é quem fica no gol
+      var inMatch = m.teamA.players.concat(m.teamB.players);
+      shown = fullRosterIds().filter(function(id){ return inMatch.indexOf(id)===-1; });
+      hint = '<div class="waiting-note" style="margin:0 0 10px">'+(shown.length ? 'Sem goleiro fixo: mostrando quem está de fora da partida.' : 'Sem goleiro fixo e ninguém de fora da partida. Escolha na lista abaixo.')+'</div>';
+    }
+    html += modalHead('Quem defendeu? ('+esc(sideLabel(team))+')');
+    html += hint;
     html += modalHead('Quem defendeu? ('+esc(sideLabel(team))+')');
     html += '<div class="pick-grid">';
     shown.forEach(function(id){

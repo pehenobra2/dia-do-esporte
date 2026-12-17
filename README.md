@@ -53,15 +53,26 @@ No topo da aba **Estatísticas** tem dois botões, cada um gera **uma foto só**
 
 Depois de gerar aparece a prévia, com **📤 Compartilhar** (abre o compartilhamento do celular, direto pro WhatsApp; só aparece nos aparelhos que suportam) e **💾 Salvar imagem** (baixa o PNG). Se o salvar não funcionar no seu navegador, segure o dedo na prévia e escolha salvar. A imagem é desenhada no próprio aparelho, sem enviar nada pra internet.
 
+## Como montar os primeiros times
+
+Na aba **Fila** (modo Fila por chegada) tem o card **Como montar os primeiros times?**. Dá pra trocar o método a qualquer momento **até a 1ª partida começar**; ao trocar, os times são refeitos pela ordem de chegada. O método escolhido fica salvo e continua o mesmo depois de **Encerrar sessão**.
+
+- **🔀 Alternado** (padrão): quem chega vai alternando entre o time 1 e o time 2 até completar os dois. Do jogador seguinte em diante, segue a ordem de chegada.
+- **➡️ Por ordem**: os primeiros a chegar fecham o time 1, os próximos fecham o time 2, e assim por diante. Ex.: no futsal, os 4 primeiros são o time 1 e os 4 seguintes o time 2.
+- **🎲 Sorteio**: cadastre todo mundo e toque em **Sortear times**. Todos são embaralhados, inclusive quem ia ficar na fila. Os times que aparecem antes do sorteio são provisórios, e o app não deixa iniciar a partida até sortear. Dá pra tocar em **Sortear de novo** quantas vezes quiser. Quem chega depois do sorteio entra no fim da fila, sem precisar sortear de novo.
+- **🎲 Sorteio dos 2 primeiros**: só quem vai jogar primeiro (os 2× o tamanho do time) entra no sorteio. Quem chegou depois segue a ordem de chegada.
+
 ## Como funciona a fila de times
 
-- Os **2× o tamanho do time** primeiros a chegar formam os dois primeiros times — pra já sair um confronto equilibrado. Ex.: no futsal (4 por time) são os 8 primeiros; no fut7, os 14 primeiros.
+- No método **Alternado**, os **2× o tamanho do time** primeiros a chegar formam os dois primeiros times, pra já sair um confronto equilibrado. Ex.: no futsal (4 por time) são os 8 primeiros; no fut7, os 14 primeiros.
 - Do jogador seguinte em diante, os times seguem só a ordem de chegada mesmo, sem numeração — são só "Time", um atrás do outro na fila.
 - **Os dois times que entram em quadra são sempre chamados de Time Preto e Time Verde**, pra bater com as cores reais dos coletes de vocês. A cor **gruda em quem tá jogando, não num "papel" fixo**: se o Time Verde vencer, ele continua Verde na partida seguinte — ninguém troca de colete só porque virou "o time da vez". Quem entra desafiando de novo é que veste a cor que sobrou (a do time que acabou de sair).
 - Depois da primeira partida, o time vencedor **fica** (vira "Time da vez", com a cor que já estava usando) e o time perdedor volta pro **fim da fila**, jogador por jogador, completando o time que estiver incompleto antes de abrir um time novo.
 - Quem chega depois (ex.: Nicolas) sempre entra no fim da fila atual.
 
 ## Durante a partida
+
+Na tela da partida, logo abaixo dos botões, tem a **tabelinha dos jogadores** de cada time. Cada gol vira um ⚽ ao lado do nome de quem marcou e cada assistência vira uma 👟 ao lado de quem deu. Com 2 ou mais, aparece o número embaixo do emoji. Gol contra não conta como gol de quem fez. Quem marcou ou assistiu sem estar em quadra (goleiro fixo, por exemplo) aparece no fim da lista do time, e quem saiu da partida depois de marcar continua aparecendo. Abaixo da tabelinha fica a lista de lances com o **Tirar**, e a tabelinha acompanha quando um lance é tirado.
 
 Enquanto uma partida está rolando, a aba Fila mostra os dois times que estão em quadra (Time Preto e Time Verde, com uma tag "Em quadra") e, logo abaixo, o **próximo desafiante** — o time que vai encarar quem vencer. Como o confronto seguinte depende do resultado, não dá pra saber os dois lados antes da hora; por isso só o desafiante aparece, não uma "próxima partida" fechada.
 
@@ -73,7 +84,7 @@ Enquanto uma partida está rolando, a aba Fila mostra os dois times que estão e
 
 ## Defesas difíceis (goleiros)
 
-Na tela da partida tem o botão **🧤 Defesa difícil**. Escolha o time que defendeu e quem defendeu: os goleiros fixos aparecem primeiro, depois quem está em quadra daquele time, e o select "Foi outra pessoa?" cobre o resto. A defesa entra na lista de lances (com **Desfazer** e **Tirar**, igual ao gol).
+Na tela da partida tem o botão **🧤 Defesa difícil**. Escolha o time que defendeu e quem defendeu. Só os **goleiros fixos** aparecem como opção, e o select "Foi outra pessoa?" cobre o resto. Se a pelada **não tem goleiro fixo**, a lista mostra direto **quem está de fora da partida** (a fila de espera), que é quem costuma ficar no gol. Jogador de linha do time em quadra não aparece como opção. A defesa entra na lista de lances (com **Desfazer** e **Tirar**, igual ao gol).
 
 Nas Estatísticas a coluna **D** (defesas difíceis) aparece sempre, tanto na tabela quanto na imagem dos jogadores. Como gols e jogos, as defesas entram na contagem quando a partida termina. O histórico e a imagem dos jogos mostram quem fez defesa em cada partida. Dá pra tirar uma defesa depois pelo **✏️ Editar partida**. A defesa não muda a ordem do ranking (que continua gols, assistências, vitórias).
 
@@ -205,7 +216,7 @@ e abra http://localhost:8000.
 ## Código e testes
 
 - `index.html`: telas e o resto do app.
-- `js/fila.js`: a lógica da fila (quem chega, times 1 e 2, remover, substituir, quem fica e quem volta pra fila no fim da partida).
+- `js/fila.js`: a lógica da fila (quem chega, métodos de montagem dos primeiros times e sorteio, remover, substituir, quem fica e quem volta pra fila no fim da partida).
 - `js/cronometro.js`: o cronômetro (tempo calculado pelo início da partida menos as pausas).
 - `test/`: testes da fila e do cronômetro, com o test runner do próprio Node (sem instalar nada):
 

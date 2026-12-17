@@ -44,17 +44,83 @@
     return t;
   }
 
-  function assignArrival(s, playerId){
-    s.arrivalsSoFar = (s.arrivalsSoFar||0) + 1;
-    var late = s.currentMatch && s.currentMatch.lateArrivals;
-    if(late){ late.push(playerId); return; }
-    if(initialTeamsOpen(s)){
+  var SPLIT_METHODS = ['alternado', 'sequencial', 'sorteio', 'sorteio-primeiros'];
+
+  function splitMethod(s){
+    return SPLIT_METHODS.indexOf(s.splitMethod) > -1 ? s.splitMethod : 'alternado';
+  }
+
+  function isDrawMethod(s){
+    var m = splitMethod(s);
+    return m === 'sorteio' || m === 'sorteio-primeiros';
+  }
+
+  // sorteio escolhido, ainda não sorteado e com gente suficiente pra sortear: a partida não deve começar assim
+  function needsDraw(s){
+    return inInitialSplit(s) && isDrawMethod(s) && !s.splitDrawn && flattenQueue(s).length >= 2;
+  }
+
+  // coloca um jogador na montagem inicial conforme o método (sem mexer em arrivalsSoFar)
+  function placeArrival(s, playerId){
+    if(inInitialSplit(s) && splitMethod(s) !== 'sequencial' && initialTeamsOpen(s)){
       var t1 = getOrCreateTeamByNumber(s, 1), t2 = getOrCreateTeamByNumber(s, 2);
       if(s.nextTeamNumber < 3) s.nextTeamNumber = 3;
       pickInitialTeam(s, t1, t2).players.push(playerId);
     } else {
       fillSequential(s, playerId);
     }
+  }
+
+  function assignArrival(s, playerId){
+    s.arrivalsSoFar = (s.arrivalsSoFar||0) + 1;
+    var late = s.currentMatch && s.currentMatch.lateArrivals;
+    if(late){ late.push(playerId); return; }
+    placeArrival(s, playerId);
+  }
+
+  // refaz todos os times da fila do zero, na ordem dada, pelo método atual
+  function placeInitial(s, ids){
+    s.teams = [];
+    s.nextTeamNumber = 1;
+    ids.forEach(function(id){ placeArrival(s, id); });
+  }
+
+  // quem está nos times agora, na ordem em que chegou
+  function arrivalOrder(s){
+    var inQueue = {}, flat = flattenQueue(s);
+    flat.forEach(function(id){ inQueue[id] = true; });
+    var out = (s.playerOrder || []).filter(function(id){ return inQueue[id]; });
+    flat.forEach(function(id){ if(out.indexOf(id) === -1) out.push(id); });
+    return out;
+  }
+
+  // troca o método de montagem dos primeiros times (só antes da 1ª partida) e refaz os times por ordem de chegada
+  function changeSplitMethod(s, method){
+    if(SPLIT_METHODS.indexOf(method) === -1 || !inInitialSplit(s)) return false;
+    s.splitMethod = method;
+    s.splitDrawn = false;
+    placeInitial(s, arrivalOrder(s));
+    return true;
+  }
+
+  function shuffle(list, rng){
+    var a = list.slice();
+    var rand = rng || Math.random;
+    for(var i=a.length-1; i>0; i--){
+      var j = Math.floor(rand() * (i+1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  // sorteia os times (só antes da 1ª partida). 'sorteio' embaralha todo mundo; 'sorteio-primeiros' só os 2 times de quadra
+  function sortearTimes(s, rng){
+    if(!inInitialSplit(s) || !isDrawMethod(s)) return false;
+    var ids = arrivalOrder(s);
+    var scope = splitMethod(s) === 'sorteio-primeiros' ? Math.min(ids.length, 2*s.teamSize) : ids.length;
+    placeInitial(s, shuffle(ids.slice(0, scope), rng).concat(ids.slice(scope)));
+    s.splitDrawn = true;
+    return true;
   }
 
   function flattenQueue(s){
@@ -111,7 +177,10 @@
       var idx = s.teams[i].players.indexOf(playerId);
       if(idx>-1){
         s.teams[i].players.splice(idx,1);
-        if(inInitialSplit(s)) refillInitialTeams(s);
+        if(inInitialSplit(s)){
+          if(splitMethod(s) === 'sequencial') placeInitial(s, flattenQueue(s));
+          else refillInitialTeams(s);
+        }
         else rebuildQueueFromFlat(s, flattenQueue(s));
         return true;
       }
@@ -202,6 +271,13 @@
     getOrCreateTeamByNumber: getOrCreateTeamByNumber,
     inInitialSplit: inInitialSplit,
     initialTeamsOpen: initialTeamsOpen,
+    SPLIT_METHODS: SPLIT_METHODS,
+    splitMethod: splitMethod,
+    isDrawMethod: isDrawMethod,
+    needsDraw: needsDraw,
+    changeSplitMethod: changeSplitMethod,
+    sortearTimes: sortearTimes,
+    arrivalOrder: arrivalOrder,
     assignArrival: assignArrival,
     flattenQueue: flattenQueue,
     rebuildQueueFromFlat: rebuildQueueFromFlat,

@@ -152,3 +152,115 @@ test('o confronto só fica pronto com os dois times completos', function(){
   chegam(s, 'H');
   assert.equal(Fila.getMatchup(s).ready, true);
 });
+
+function sequencia(valores){
+  var i = 0;
+  return function(){ var v = valores[i % valores.length]; i++; return v; };
+}
+
+test('método padrão (alternado) segue igual quando splitMethod não existe', function(){
+  var s = novaSessao();
+  chegam(s, 'ABCDEFGHI');
+  assert.deepEqual(fila(s), [[1,'ACEG'],[2,'BDFH'],[3,'I']]);
+  assert.equal(Fila.splitMethod(s), 'alternado');
+});
+
+test('por ordem de chegada: os 4 primeiros no time 1, os próximos 4 no time 2 e assim por diante', function(){
+  var s = novaSessao();
+  s.splitMethod = 'sequencial';
+  chegam(s, 'ABCDEFGHIJ');
+  assert.deepEqual(fila(s), [[1,'ABCD'],[2,'EFGH'],[3,'IJ']]);
+  assert.equal(Fila.getMatchup(s).ready, true);
+});
+
+test('por ordem de chegada: remover alguém puxa o próximo e renumera a partir do 1', function(){
+  var s = novaSessao();
+  s.splitMethod = 'sequencial';
+  chegam(s, 'ABCDEFGHIJ');
+  Fila.removePlayerFromQueue(s, 'B');
+  s.playerOrder = s.playerOrder.filter(function(x){ return x !== 'B'; });
+  assert.deepEqual(fila(s), [[1,'ACDE'],[2,'FGHI'],[3,'J']]);
+});
+
+test('sorteio: antes de sortear não deixa começar, depois embaralha todo mundo', function(){
+  var s = novaSessao();
+  s.splitMethod = 'sorteio';
+  chegam(s, 'ABCDEFGH');
+  assert.equal(Fila.needsDraw(s), true);
+  assert.equal(Fila.sortearTimes(s, sequencia([0.99])), true); // rng alto: nada muda de lugar
+  assert.equal(s.splitDrawn, true);
+  assert.equal(Fila.needsDraw(s), false);
+  var antes = Fila.flattenQueue(s).slice().sort().join('');
+  assert.equal(antes, 'ABCDEFGH');
+  Fila.sortearTimes(s, sequencia([0, 0, 0, 0, 0, 0, 0])); // rng baixo: gira a lista
+  var depois = Fila.flattenQueue(s);
+  assert.equal(depois.slice().sort().join(''), 'ABCDEFGH');
+  assert.equal(Fila.getMatchup(s).ready, true);
+});
+
+test('sorteio: cada time tem o tamanho certo e ninguém repete ou some', function(){
+  var s = novaSessao(5);
+  s.splitMethod = 'sorteio';
+  chegam(s, 'ABCDEFGHIJKLM');
+  Fila.sortearTimes(s);
+  var tamanhos = s.teams.map(function(t){ return t.players.length; });
+  assert.deepEqual(tamanhos, [5,5,3]);
+  assert.equal(Fila.flattenQueue(s).slice().sort().join(''), 'ABCDEFGHIJKLM');
+});
+
+test('sorteio dos 2 primeiros times só embaralha quem ia pra quadra; o resto segue a ordem', function(){
+  var s = novaSessao();
+  s.splitMethod = 'sorteio-primeiros';
+  chegam(s, 'ABCDEFGHIJKL');
+  Fila.sortearTimes(s, sequencia([0, 0.3, 0.6]));
+  var quadra = Fila.flattenQueue(s).slice(0, 8);
+  assert.equal(quadra.slice().sort().join(''), 'ABCDEFGH');
+  assert.deepEqual(s.teams[2].players, ['I','J','K','L']);
+});
+
+test('sorteio com poucos jogadores divide os dois times por igual', function(){
+  var s = novaSessao();
+  s.splitMethod = 'sorteio';
+  chegam(s, 'ABCDEF');
+  Fila.sortearTimes(s);
+  assert.deepEqual(s.teams.map(function(t){ return t.players.length; }), [3,3]);
+});
+
+test('quem chega depois do sorteio entra no fim, sem precisar sortear de novo', function(){
+  var s = novaSessao();
+  s.splitMethod = 'sorteio';
+  chegam(s, 'ABCDEFGH');
+  Fila.sortearTimes(s);
+  chegam(s, 'IJ');
+  assert.equal(Fila.needsDraw(s), false);
+  assert.deepEqual(s.teams[2].players, ['I','J']);
+});
+
+test('trocar o método refaz os times pela ordem de chegada original', function(){
+  var s = novaSessao();
+  chegam(s, 'ABCDEFGHIJ');
+  assert.equal(Fila.changeSplitMethod(s, 'sequencial'), true);
+  assert.deepEqual(fila(s), [[1,'ABCD'],[2,'EFGH'],[3,'IJ']]);
+  s.splitMethod = 'sorteio';
+  Fila.sortearTimes(s);
+  Fila.changeSplitMethod(s, 'alternado');
+  assert.deepEqual(fila(s), [[1,'ACEG'],[2,'BDFH'],[3,'IJ']]);
+  assert.equal(s.splitDrawn, false);
+});
+
+test('depois que a 1ª partida começa não dá mais pra trocar o método nem sortear', function(){
+  var s = novaSessao();
+  chegam(s, 'ABCDEFGH');
+  comecaPartida(s);
+  assert.equal(Fila.changeSplitMethod(s, 'sequencial'), false);
+  s.splitMethod = 'sorteio';
+  assert.equal(Fila.sortearTimes(s), false);
+  assert.equal(Fila.needsDraw(s), false);
+});
+
+test('método desconhecido cai no alternado', function(){
+  var s = novaSessao();
+  s.splitMethod = 'qualquer-coisa';
+  assert.equal(Fila.splitMethod(s), 'alternado');
+  assert.equal(Fila.changeSplitMethod(s, 'qualquer-coisa'), false);
+});
