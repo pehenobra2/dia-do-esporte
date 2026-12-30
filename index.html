@@ -1645,7 +1645,7 @@ function renderGoalkeeperSection(){
       '<button id="btn-add-goalkeeper">Adicionar</button>'+
       '</div>'+
     (chips ? '<div class="player-chips" style="margin-top:10px">'+chips+'</div>' : '')+
-    '<div class="waiting-note">Não entram na fila de times, mas aparecem pra marcar gol/assistência e nas estatísticas. Toque no nome pra editar.</div>'+
+    '<div class="waiting-note">Não entram na fila de times, mas aparecem pra marcar gol/assistência e nas estatísticas. Toque no nome pra editar ou pra voltar o goleiro pra linha.</div>'+
     '</div>';
 }
 
@@ -2827,6 +2827,8 @@ function openPlayerActionSheet(playerId){
   } else if(!p.fixedGoalkeeper){
     html += '<button class="pick-btn" id="action-swap">🔀 Trocar de lugar</button>';
     html += '<button class="pick-btn" id="action-goalkeeper">🧤 Virar goleiro fixo</button>';
+  } else if(p.fixedGoalkeeper && !p.removed){
+    html += '<button class="pick-btn" id="action-line">🏃 Voltar pra linha</button>';
   }
   html += '<button class="pick-btn" id="action-rename">✏️ Renomear</button>';
   html += '<button class="pick-btn" style="color:var(--red); border-color:rgba(226,84,61,0.35)" id="action-remove">✕ Remover</button>';
@@ -2843,6 +2845,11 @@ function openPlayerActionSheet(playerId){
   if(gkBtn) gkBtn.addEventListener('click', function(){
     hideModal();
     convertToGoalkeeper(playerId);
+  });
+  var lineBtn = document.getElementById('action-line');
+  if(lineBtn) lineBtn.addEventListener('click', function(){
+    hideModal();
+    convertToLinePlayer(playerId);
   });
   document.getElementById('action-rename').addEventListener('click', function(){ openRenameEditor(playerId); });
   document.getElementById('action-remove').addEventListener('click', function(){
@@ -2871,6 +2878,20 @@ function convertToGoalkeeper(playerId){
   var idx = state.playerOrder.indexOf(playerId);
   if(idx>-1) state.playerOrder.splice(idx,1);
   if(state.goalkeeperOrder.indexOf(playerId)===-1) state.goalkeeperOrder.push(playerId);
+  saveState();
+  renderAll();
+}
+
+// desfaz o "goleiro fixo": o jogador volta pra rotação e entra no fim da fila, como quem acabou de chegar
+// (antes da 1ª partida entra conforme o método de montagem dos times). As estatísticas dele ficam como estão.
+function convertToLinePlayer(playerId){
+  var p = state.players[playerId];
+  if(!p || !p.fixedGoalkeeper || p.removed || isClosed()) return;
+  p.fixedGoalkeeper = false;
+  var gi = state.goalkeeperOrder.indexOf(playerId);
+  if(gi>-1) state.goalkeeperOrder.splice(gi,1);
+  if(state.playerOrder.indexOf(playerId)===-1) state.playerOrder.push(playerId);
+  assignArrival(playerId);
   saveState();
   renderAll();
 }
